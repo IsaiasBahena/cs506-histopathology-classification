@@ -9,7 +9,9 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-df = pd.read_csv("handcrafted_features/combined_features.csv")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+df = pd.read_csv(PROJECT_ROOT / "handcrafted_features" / "outputs" / "combined_features.csv")
 label_column = "label"
 metadata_columns = ["id", "path", "label", "dataset"]
 y = df[label_column]
@@ -56,7 +58,7 @@ hierarchical_positions = rng.choice(
 )
 #defining the paths for the results
 #will be /clusteringResults, and within that children folders kmeans, and hierarchical each having their own results for various feature sets
-output_dir = Path("unsupervised_clustering/clusteringResults")
+output_dir = PROJECT_ROOT / "unsupervised_clustering" / "clusteringResults"
 kmeans_output_dir = output_dir / "kmeans"
 hierarchical_output_dir = output_dir / "hierarchical"
 

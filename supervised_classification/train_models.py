@@ -21,6 +21,8 @@ from threadpoolctl import threadpool_limits
 SEED = 4266457447
 META = ['id','path','label','dataset']
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 def markdown_table(df, index=False):
  if index: df=df.reset_index()
  header='| '+' | '.join(map(str,df.columns))+' |'
@@ -30,12 +32,10 @@ def markdown_table(df, index=False):
 
 def main():
  p=argparse.ArgumentParser()
- p.add_argument('--features', default='combined_features.csv')
- p.add_argument('--out', default='results')
  p.add_argument('--train', help='Optional canonical train.csv; requires --val')
  p.add_argument('--val', help='Optional canonical val.csv; requires --train')
- a=p.parse_args(); out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
- df=pd.read_csv(a.features)
+ a=p.parse_args(); out=PROJECT_ROOT / "supervised_classification" / "results";out.mkdir(parents=True,exist_ok=True)
+ df=pd.read_csv(PROJECT_ROOT / "handcrafted_features" / "outputs" / "combined_features.csv")
  assert set(META)<=set(df.columns)
  assert not df[META].isna().any().any()
  assert not df.duplicated(['dataset','id']).any()
