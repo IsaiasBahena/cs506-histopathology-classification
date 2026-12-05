@@ -67,7 +67,11 @@ Results are saved under `unsupervisedLearning/clusteringResults/`. Within this f
 - `composition_percent.csv` — percentage of each cluster belonging to each known label.
 - `pca.png` — side-by-side PCA plots colored by known labels and the clustering of running K-Means / agglomerative Clustering.
 
-The main `clusteringResults/` folder contains `clustering_scores.csv`, with the feature counts, ARI, NMI, and silhouette score for each feature set, sorted by ARI.
+Within `clusteringResults/kmeans` and `clusteringResults/hierarchical`folders are the following files:
+
+ - `clustering_scores.csv` -  feature counts, ARI, NMI, and silhouette score for each feature set, sorted by ARI.
+ - `scores.png` - line graph representation of the three different statistical scores for each feature set
+
 
 ## Evaluation
 
