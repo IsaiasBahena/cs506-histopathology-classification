@@ -355,11 +355,11 @@ print("\nHierarchical clustering summary:")
 print(hierarchical_scores.to_string(index=False))
 
 kmeans_scores.to_csv(
-    kmeans_output_dir / "kmeans_clustering_scores.csv",
+    kmeans_output_dir / "clustering_scores.csv",
     index=False,
 )
 hierarchical_scores.to_csv(
-    hierarchical_output_dir / "hierarchical_clustering_scores.csv",
+    hierarchical_output_dir / "clustering_scores.csv",
     index=False,
 )
 
@@ -396,13 +396,13 @@ plot_scores(
     kmeans_scores,
     "KMeans",
     "K-means clustering scores by feature set",
-    kmeans_output_dir / "kmeans_scores.png",
+    kmeans_output_dir / "scores.png",
 )
 plot_scores(
     hierarchical_scores,
     "Hierarchical",
     "Hierarchical clustering scores by feature set",
-    hierarchical_output_dir / "hierarchical_scores.png",
+    hierarchical_output_dir / "scores.png",
 )
 
 print(f"\nTables and plots saved in: {output_dir.resolve()}")
