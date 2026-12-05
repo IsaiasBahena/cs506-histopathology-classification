@@ -355,11 +355,54 @@ print("\nHierarchical clustering summary:")
 print(hierarchical_scores.to_string(index=False))
 
 kmeans_scores.to_csv(
-    output_dir / "kmeans_clustering_scores.csv",
+    kmeans_output_dir / "kmeans_clustering_scores.csv",
     index=False,
 )
 hierarchical_scores.to_csv(
-    output_dir / "hierarchical_clustering_scores.csv",
+    hierarchical_output_dir / "hierarchical_clustering_scores.csv",
     index=False,
 )
+
+def plot_scores(scores_df, prefix, title, save_path):
+    #in addition to csv numeric scores, having a graph plot with y axis values, x axis groups, and lines being the different metrics
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    for metric, label in [
+        (f"{prefix} ARI", "ARI"),
+        (f"{prefix} NMI", "NMI"),
+        (f"{prefix} silhouette", "Silhouette"),
+    ]:
+        ax.plot(
+            scores_df["feature_set"],
+            scores_df[metric],
+            marker="o",
+            label=label,
+        )
+
+    ax.axhline(0, color="gray", linewidth=0.8, linestyle="--")  # sil / ARI can go below 0
+    ax.set_xlabel("Feature set")
+    ax.set_ylabel("Score")
+    ax.set_title(title)
+    ax.grid(alpha=0.3)
+    ax.legend()
+    plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+
+    fig.tight_layout()
+    fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+plot_scores(
+    kmeans_scores,
+    "KMeans",
+    "K-means clustering scores by feature set",
+    kmeans_output_dir / "kmeans_scores.png",
+)
+plot_scores(
+    hierarchical_scores,
+    "Hierarchical",
+    "Hierarchical clustering scores by feature set",
+    hierarchical_output_dir / "hierarchical_scores.png",
+)
+
 print(f"\nTables and plots saved in: {output_dir.resolve()}")
