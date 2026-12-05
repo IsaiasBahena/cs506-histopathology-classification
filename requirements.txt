@@ -5,9 +5,10 @@ pillow
 pytest
 remotezip
 scikit-image
-scikit_learn
+scikit-learn
 scipy
 seaborn
+threadpoolctl
 tifffile
 tqdm
 zenodo-get
