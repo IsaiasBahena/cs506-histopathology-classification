@@ -1,23 +1,28 @@
 # Clustering Results
 
-This analysis explores the clustering of various feature sets to see how they align with given tissue labels.  Clusters are created using both K-Means++, as well as hierarchical clustering. K-means++ is chosen over K-means to improve the initialization of centroids. The bottom-up method agglomerative clustering is used for hierarchical, and Ward's distance speficially is used to define distance between clusters.
+This analysis explores the clustering of various feature sets to see how they align with given tissue labels.  Clusters are created using both K-Means++, as well as hierarchical clustering. K-means++ is chosen over K-means to improve the initialization of centroids. The bottom-up method agglomerative clustering is used for hierarchical, and Ward's distance speficially is used to define distance between clusters. 
 
 Different clusterings are generated based on various subsets of the hand-crafted features.. Afterward, composition tables, metrics, and PCA plots are used to evaluate and describe the clusters created.
 
 ## Before running
 
-Before running, must create the combined feature csv file by following the instructions in the README in `handcrafted_features/`. This script expects the resulting file at:
+Before running, must create the combined feature csv file by following the instructions in the README in handcrafted_features/. This script expects the resulting file at:
 
-```text
-handcrafted_features/combined_features.csv
+```text 
+handcrafted_features/outputs/combined_features.csv
 ```
 
-## Setup
-
-Within the `unsupervised_clustering/` directory, download the requirements using the following command.
+## Installation
+All commands in this README should be executed from the repository root. Install the project dependencies:
 
 ```text
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+```
+
+To install only the dependencies for unsupervised clustering run the following command from the root:
+
+```text 
+python -m pip install -r unsupervised_learning/requirements.txt 
 ```
 
 ## Forming Feature Subsets for Clustering
@@ -59,6 +64,44 @@ feature_sets = {
 }
 ```
 
+## Clustering Setup
+
+For both K-Means++ and Hierarchical Clustering, the number of clusters is set to 9, which is the same as the number of tissue classes aimed to predict. Additionally, in order to provide the same clustering on each run, seeds are being used in various steps. K-Means++ is run using a fixed random state, the subsamples of hierarchical clustering are generated with a set number generator, and silhouette score is using a fixed state.
+
+```python
+kmeans = KMeans(
+        init="k-means++", #using k-means++
+        n_clusters=9,
+        random_state=5,
+        n_init=20, #running 20 times
+    )
+...
+
+rng = np.random.default_rng(5)
+hierarchical_positions = rng.choice(
+    len(df),
+    size=min(hierarchical_sample_size, len(df)),
+    replace=False,
+)
+...
+sample_size = min(5000, len(X_scaled)) #using random sample of 5,000 rows
+kmeans_silhouette = silhouette_score(
+        X_scaled,
+        cluster_ids,
+        sample_size=sample_size,
+        random_state=5,
+    )
+...
+
+hierarchical_silhouette = silhouette_score(
+        X_hierarchical,
+        hierarchical_cluster_ids,
+        sample_size=hierarchical_silhouette_sample_size,
+        random_state=5,
+    )
+
+```
+
 ##  Results
 
 Results are saved under `unsupervisedLearning/clusteringResults/`. Within this folder, are both `kmeans/` and `hierarchical/` which contain the results of each respective clustering method. Within those folders, each feature-set subfolder contains:
@@ -72,6 +115,35 @@ Within `clusteringResults/kmeans` and `clusteringResults/hierarchical`folders ar
  - `clustering_scores.csv` -  feature counts, ARI, NMI, and silhouette score for each feature set, sorted by ARI.
  - `scores.png` - line graph representation of the three different statistical scores for each feature set
 
+```
+clusteringResults/
+├── kmeans/
+│   ├── clustering_scores.csv
+│   ├── scores.png
+│   ├── All_Features/
+│   │   ├── kmeans_composition_counts.csv
+│   │   ├── kmeans_composition_percent.csv
+│   │   └── pca.png
+│   ├── Texture/
+│   ├── Gabor/
+│   ├── LBP/
+│   ├── GLCM/
+│   ├── RGB_GLCM/
+│   └── RGB/
+└── hierarchical/
+    ├── clustering_scores.csv
+    ├── scores.png
+    ├── All_Features/
+    │   ├── hierarchical_composition_counts.csv
+    │   ├── hierarchical_composition_percent.csv
+    │   └── pca.png
+    ├── Texture/
+    ├── Gabor/
+    ├── LBP/
+    ├── GLCM/
+    ├── RGB_GLCM/
+    └── RGB/
+```
 
 ## Evaluation
 
@@ -81,32 +153,43 @@ PCA plots project the standardized features into two dimensions for visualizatio
 
 ## K-Means++ Results
 
-| Feature set | Number of features | ARI | NMI | Silhouette |
+| Feature Set | # Features | K-means ARI | K-means NMI | K-means Silhouette |
 |---|---:|---:|---:|---:|
-| Texture (GLCM + LBP + Gabor; excludes RGB) | 114 | 0.270 | 0.442 | 0.228 |
-| Gabor | 24 | 0.239 | 0.376 | 0.242 |
-| All handcrafted | 162 | 0.232 | 0.412 | 0.173 |
-| GLCM | 36 | 0.199 | 0.344 | 0.257 |
-| LBP | 54 | 0.198 | 0.369 | 0.311 |
-| RGB | 48 | 0.179 | 0.351 | 0.237 |
-| RGB + GLCM | 84 | 0.175 | 0.366 | 0.167 |
+| All Features | 162 | 0.2736 | 0.4422 | 0.1719 |
+| Texture | 114 | 0.2693 | 0.4440 | 0.2307 |
+| Gabor | 24 | 0.2332 | 0.3745 | 0.2374 |
+| LBP | 54 | 0.2018 | 0.3747 | 0.3175 |
+| GLCM | 36 | 0.1949 | 0.3437 | 0.2548 |
+| RGB + GLCM | 84 | 0.1725 | 0.3593 | 0.1719 |
+| RGB | 48 | 0.1281 | 0.3026 | 0.2260 |
 
-Texture features had the highest ARI and NMI, while LBP had the highest silhouette score. However, while the high silhouette score and the PCA image shows clear distinction of clustering for LBP, it is not necessarily accurate clustering. While texture features appear to perform best for alignment of known tissue labels, these results are exploratory and intended to provide context and evaluation of feature clustering before using supervised validation.
+K-Means++ (9 clusters) was run on all images from `NCT-CRC-HE-100K` dataset (seed 5)
+
+- **Best ARI:** All Features (0.2736), with Texture at a close second
+- **Best NMI:** Texture (0.4440)
+- **Best silhouette:** LBP (0.3175). Although it scores high on silhouette, it is only mid-range on ARI and NMI, so tight clusters don't necessarily match the tissue labels.
+- **Weakest:** RGB has the lowest ARI and NMI, so color histograms alone don't separate the tissue classes well.
+
+ While all handcrafted features appear to perform best for alignment of known tissue labels, these results are exploratory and intended to provide context and evaluation of feature clustering before using supervised validation.
 
 ## Hierarchical Clustering Results
 
-| Feature set | Number of features | ARI | NMI | Silhouette | Sample Size |
-|---|---:|---:|---:|---:|---:|
-| Gabor | 24 | 0.281 | 0.418 | 0.193 | 15000 |
-| GLCM | 36 | 0.251 | 0.388 | 0.173 | 15000 |
-| All handcrafted | 162 | 0.235 | 0.446 | 0.151 | 15000 |
-| RGB + GLCM | 84 | 0.233 | 0.417 | 0.127 | 15000 |
-| Texture (GLCM + LBP + Gabor; excludes RGB) | 114 | 0.231 | 0.407 | 0.165 | 15000 |
-| LBP | 54 | 0.219 | 0.365 | 0.213 | 15000 |
-| RGB | 48 | 0.153 | 0.367 | 0.201 | 15000 |
+| Feature Set | # Features | Hierarchical ARI | Hierarchical NMI | Hierarchical Silhouette |
+|---|---:|---:|---:|---:|
+| All Features | 162 | 0.2544 | 0.4711 | 0.1766 |
+| Texture | 114 | 0.2440 | 0.4299 | 0.1710 |
+| Gabor | 24 | 0.2410 | 0.4000 | 0.1975 |
+| LBP | 54 | 0.2148 | 0.3919 | 0.2837 |
+| GLCM | 36 | 0.1776 | 0.3440 | 0.2157 |
+| RGB + GLCM | 84 | 0.1680 | 0.3614 | 0.1451 |
+| RGB | 48 | 0.1263 | 0.3092 | 0.1778 |
 
-These results were generated from a sample of 15,000 images from the `NCT-CRC-HE-100K` dataset due to Hierarchical Clustering and its high memory usage. Especially, considering using Ward's distance looking at all distances of points between clusters. This subset minimizes memory usage, while still provides an accurate representation of the data and PCA plots that are able to be visually understood.
+Agglomerative clustering (Ward linkage, 9 clusters) was run on a random subset of 15,000 images (seed 5)
 
-For Hierarchical Clustering results, Gabor provided the highest ARI, All features with the highest NMI, and LBP having the best silhouette score. Again, similar to K-Means++ LBP is showing the highest silhouette score, but the clustering itself judging by the ARI, NMI, and the PCA visualization is unable to classify groups similar to known tissue labels.  Again, these results are exploratory and intended to be supplement the findings of supervised clustering in an effort to generate better clusterings and identify which feature groups perform best.
+- **Best ARI and NMI:** All Features (0.2544 and 0.4711)
+- **Best silhouette:** LBP (0.2837). As with K-means, it has high silhouette but only mid-range ARI and NMI.
+- **Weakest:** RGB has the lowest ARI and NMI again as seen with K-Means++
 
-For score comparison, see `clustering_scores.csv`. For individual feature-sets, each set is listed under clusteringResults with there associated composition tables and PCA plots.
+These results were generated from a sample of 15,000 images from the `NCT-CRC-HE-100K` dataset due to Hierarchical Clustering and its high memory usage. Especially, considering using Ward's distance looking at all distances of points between clusters. This subset minimizes memory usage, while still provides an accurate representation of the data and PCA plots that are able to be visually understood. However, there are limitations with using a smaller subset, as hierarchical clustering may suffer from not being able to identify rare classes. Additionally, the silhouette score of K-Means++ and Hierarchical Clustering should not be compared to to the differences in sample size. Each should be studied within it's own individual clustering technique. Again, these results are exploratory and intended to be supplement the findings of supervised clustering in an effort to generate better clusterings and identify which feature groups perform best.
+
+For score comparison, see `clustering_scores.csv` within the `hierarchical` and `kmeans` subfolders. For individual feature-sets, each set is listed there associated composition tables and PCA plots.
