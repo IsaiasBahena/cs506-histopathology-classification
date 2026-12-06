@@ -158,7 +158,9 @@ def test_transform_matches_sklearn_pca(pixel_data):
 def test_transform_batches_give_same_result(pixel_data):
     train, val = pixel_data
     model = fit_svd(train, 8, seed=0)
-    np.testing.assert_allclose(model.transform(val, batch_size=7), model.transform(val), rtol=1e-6)
+    # BLAS may pick different float32 kernels for different batch shapes, so results can
+    # differ by a few ulps. Compare absolutely: a relative check blows up on features near 0.
+    np.testing.assert_allclose(model.transform(val, batch_size=7), model.transform(val), rtol=0, atol=1e-6)
 
 
 def test_full_rank_reconstruction_is_exact(pixel_data):
