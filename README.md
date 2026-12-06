@@ -582,25 +582,143 @@ Detailed implementation instructions, extraction commands, validation results, a
 
 <!-- Person 5 -->
 
-### Experimental Design
+###  Experimental Design
+
+This analysis tests how well unsupervised clustering of handcrafted image features recovers the known tissue labels in the `NCT-CRC-HE-100K` dataset.  
+  
+Two clustering techniques are compared: K-Means++ and agglomerative (hierarchical) clustering using Ward's Distance. Each is run on seven feature subsets with k = 9, matching the nine tissue classes. Labels are not used for clustering, only afterward to evaluate clusters (ARI, NMI, Silhouette Scores), build composition tables, and to color  PCA plots.
+
+Because the clustering is unsupervised, the results are exploratory. They show which feature groups create the most meaningful clusters. Every random step uses a fixed seed of 5, so runs are reproducible.
 
 ### Feature Configurations and Preprocessing
 
+The handcrafted features are grouped into four families and combined into seven feature sets:
+
+| Feature Set | # Features | Contents |
+|---|---:|---|
+| RGB | 48 | R,G,B color histograms |
+| GLCM | 36 | Gray-level co-occurrence matrix texture features |
+| LBP | 54 | Local binary pattern features |
+| Gabor | 24 | Gabor filter responses |
+| RGB + GLCM | 84 | RGB + GLCM |
+| Texture | 114 | GLCM + LBP + Gabor |
+| All Features | 162 | All handcrafted features |
+
+Only rows from `NCT-CRC-HE-100K` are used. Metadata columns (`id`, `path`, `label`, `dataset`) are excluded from the features. Each feature set is standardized with `StandardScaler` (zero mean, unit variance) before clustering, so features with larger numeric ranges do not dominate the distance calculations.
+
 ### K-Means Clustering
+
+K-Means++ is used instead of plain K-Means for better centroid initialization.
+
+- 9 clusters
+- `init="k-means++"`
+- `n_init=20` (20 restarts, keeping the best run)
+- `random_state=5`
+- Run on all images in the dataset
 
 ### Hierarchical Clustering
 
+Hierarchical clustering uses bottom-up agglomerative clustering with Ward linkage, which merges the pair of clusters that least increases within-cluster variance. 
+
+- 9 clusters
+- `linkage="ward"`
+- Run on a random subset of 15,000 images, drawn with `np.random.default_rng(5)` and the same subset for every feature set
+
+Because of how memory intesive this is, using a smaller subset of images. Additionally, since Ward's is deterministic using all points, so the only randomness is in the subsample.
+
 ### Evaluation Metrics
+
+- **ARI (Adjusted Rand Index):** agreement between clusters and known labels, adjusted for chance. 1 is a perfect match, 0 is chance level, and values can go negative.
+- **NMI (Normalized Mutual Information):** how much information the clusters share with the labels, from 0 to 1.
+- **Silhouette score:** how compact and well separated the clusters are in feature space, from -1 to 1. It does not use the labels. It is estimated on a random sample of 5,000 rows for K-Means++ and 2,000 for hierarchical clustering to reduce computation.
+
+Higher is better for all three. ARI and NMI measure alignment with tissue labels, while silhouette measures cluster structure.
 
 ### Clustering Results
 
+**K-Means++ (all images, seed 5)** 
+
+| Feature Set | # Features | ARI | NMI | Silhouette |
+|---|---:|---:|---:|---:|
+| All Features | 162 | 0.2736 | 0.4422 | 0.1719 |
+| Texture | 114 | 0.2693 | 0.4440 | 0.2307 |
+| Gabor | 24 | 0.2332 | 0.3745 | 0.2374 |
+| LBP | 54 | 0.2018 | 0.3747 | 0.3175 |
+| GLCM | 36 | 0.1949 | 0.3437 | 0.2548 |
+| RGB + GLCM | 84 | 0.1725 | 0.3593 | 0.1719 |
+| RGB | 48 | 0.1281 | 0.3026 | 0.2260 |
+
+![K-Means++ scores by feature set](unsupervised_clustering/clusteringResults/kmeans/scores.png)
+
+
+**Hierarchical (15,000-image subset, seed 5)
+
+| Feature Set | # Features | ARI | NMI | Silhouette |
+|---|---:|---:|---:|---:|
+| All Features | 162 | 0.2544 | 0.4711 | 0.1766 |
+| Texture | 114 | 0.2440 | 0.4299 | 0.1710 |
+| Gabor | 24 | 0.2410 | 0.4000 | 0.1975 |
+| LBP | 54 | 0.2148 | 0.3919 | 0.2837 |
+| GLCM | 36 | 0.1776 | 0.3440 | 0.2157 |
+| RGB + GLCM | 84 | 0.1680 | 0.3614 | 0.1451 |
+| RGB | 48 | 0.1263 | 0.3092 | 0.1778 |
+
+![K-Means++ scores by feature set](unsupervised_clustering/clusteringResults/hierarchical/scores.png)
+
+Key observations:
+
+- **Best alignment:** All Features has the highest ARI for both methods (0.2736 K-Means++, 0.2544 hierarchical). Texture is a close second. For NMI, Texture is highest for K-Means++ (0.4440) and All Features for hierarchical (0.4711).
+- **Weakest:** RGB has the lowest ARI and NMI under both methods, so color histograms by themselves do not separate the tissue classes well.
+- **Silhouette vs. label agreement:** LBP has the highest silhouette for both methods (0.3175 and 0.2837) but only mid-range ARI and NMI, so tight clusters do not necessarily match the tissue labels. This can be seen by the PCA plots as well.
+- **Method comparison:** The feature-set rankings by ARI are almost identical across methods. K-Means++ has the higher ARI for most feature sets, while hierarchical is slightly higher for Gabor and LBP, and has a higher NMI for All Features. The methods are scored on different amounts of data, so these differences are only approximate.
+
+What is satisfactory from these observations, is that following the results of supervised learning, all features performed the best out of all the different feature sets. It seems that the results from unsupervised clustering in determining the best feature group translated to the supervised learning portion of our research.
+
+Scores for each method are in `clustering_scores.csv` within `clusteringResults/kmeans/` and `clusteringResults/hierarchical/`. Each folder also has a `scores.png` line graph of ARI, NMI, and silhouette per feature set.
+
 ### Cluster Composition Analysis
+
+For each method and feature set, two tables describe what is inside each cluster:
+
+- `*_composition_counts.csv`: number of images from each known tissue label in each cluster.
+- `*_composition_percent.csv`: percentage of each cluster belonging to each known label, so each row sums to about 100%.
+
+A pure cluster is dominated by one tissue label. A mixed cluster contains several labels, and a tissue class split across many clusters means the features do not isolate it well. Because ARI and NMI are moderate for every feature set, many clusters are expected to be mixed.
+
+Below is the both the composition count of K-Means++ on the `All Features` group 
+| Cluster | ADI | BACK | DEB | LYM | MUC | MUS | NORM | STR | TUM |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0 | 2 | 231 | 10636 | 28 | 6 | 232 | 101 | 33 |
+| 1 | 365 | 20 | 1420 | 268 | 3062 | 2685 | 3880 | 1412 | 8326 |
+| 2 | 2153 | 2565 | 62 | 4 | 35 | 53 | 3 | 0 | 10 |
+| 3 | 0 | 3362 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 4 | 96 | 555 | 4072 | 649 | 2940 | 1024 | 4574 | 2096 | 4134 |
+| 5 | 0 | 3399 | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 6 | 7644 | 470 | 9 | 0 | 14 | 241 | 5 | 1 | 28 |
+| 7 | 147 | 0 | 1598 | 0 | 662 | 6231 | 46 | 3745 | 697 |
+| 8 | 2 | 193 | 4100 | 0 | 2155 | 3296 | 23 | 3091 | 1089 |
+
+Note that the hierarchical tables describe only the 15,000-image subset. The K-Means++ tables cover the full dataset, so the counts are not directly comparable.
+
 
 ### Low-Dimensional Visualizations
 
+Each feature-set folder contains a `pca.png` with two side-by-side scatter plots of the standardized features projected onto their first two principal components:
+
+- **Left:** points colored by the known tissue label.
+- **Right:** points colored by the cluster assignment (K-Means++ or agglomerative).
+
+![K-Means++ PCA, All Features](unsupervised_clustering/clusteringResults/kmeans/All_Features/pca.png)
+This plot above is specifically looking at the K-Means++ PCA of the `All Features` group. As you can see, the clustering is able to pick up on certain tissue types, such as TUM and LYM, whereas other tissue types differ from the clustering on the left.
+
+The plot title shows the method, ARI, NMI, and the percentage of variance explained by the two components. Hierarchical plots use the 15,000-image subset, while K-Means++ plots use the full dataset. Two components capture only part of the variance, so overlapping points in the plot do not necessarily mean the clusters are inseparable in the full feature space.
+
 ### Unsupervised Clustering Summary
 
-## Discussion and Key Findings
+- Handcrafted features capture some tissue structure, but alignment with the labels is modest. The Best ARI score was roughly 0.27, and the best NMI about 0.47.
+- Using all features gives the best overall alignment, with the Texture features (GLCM, LBP, Gabor) close behind. Color histograms alone perform worst. Now considering the results of the supervised learning, it seems that this directly translates as the `All features` group provided the best prediction scores for tissue labels.
+- Silhouette and label agreement do not always agree,  as seen directly with the Local Binary Pattern (LBP) features). Silhouette should not be compared across the two methods because it is computed on different samples.
+- These results are exploratory. Hierarchical clustering uses a 15,000-image subset and may miss rare classes. Both methods were run once with fixed seeds and k = 9, so there are no variance estimates. The findings help inform which feature groups to prioritize in supervised classification.
 
 <!-- Person 2 coordinates after all results are finalized. -->
 
@@ -714,6 +832,33 @@ All 25 tests passed in 6.40 seconds in the following local environment:
 These tests verify individual feature extraction functions independently of the full dataset pipeline.
 
 <!-- Person 3: Add SVD automated testing methodology and results. --> <!-- Other members: Add additional automated tests as applicable. -->
+
+**Unsupervised Learning Tests**
+
+The automated test suite can be found at ```image_validation/tests/test_validation.py``` 
+
+These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
+
+- All feature sets are present
+- Metrics are in valid ranges: ARI and silhouette are between -1 and 1, and NMI is between 0 and 1.
+- Scores are sorted: in descending order of ARI.
+- Feature counts are consistent
+- Percentages are valid
+- Sample sizes match
+- K-means uses the same data for every feature set
+
+ To execute the tests, from the repository root run the following command:
+
+    python unsupervised_clustering/run_tests.py
+
+All tests passed in 9.64 seconds in the following environment
+
+| Component | Version |
+|---|---|
+| Operating system | MacOS |
+| Python | 3.11.5 |
+| pytest | 9.2.0 |
+| Tests passed | 23/23 |
 
 ### Dataset and Feature Validation
 
