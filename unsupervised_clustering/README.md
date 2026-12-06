@@ -25,6 +25,12 @@ To install only the dependencies for unsupervised clustering run the following c
 python -m pip install -r unsupervised_learning/requirements.txt 
 ```
 
+To execute the tests for the unsupervised clustering results also install pytest:
+
+```text
+python -m pip install pytest
+```
+
 ## Forming Feature Subsets for Clustering
 
 Below shows how the features generated are then split into various subgroups to be used for both K-Means++ and Hierarchical clustering. Each subgroup is processed one after another, with it first running K-Means++ and then Hierarchical clustering on that subset and adding the results to the folder location which can be found in the results section. 
@@ -93,6 +99,7 @@ kmeans_silhouette = silhouette_score(
     )
 ...
 
+hierarchical_silhouette_sample_size = min(2000, len(X_hierarchical))
 hierarchical_silhouette = silhouette_score(
         X_hierarchical,
         hierarchical_cluster_ids,
@@ -147,7 +154,7 @@ clusteringResults/
 
 ## Evaluation
 
-ARI (Adjusted Rand Index) and NMI (Normalized Mutual Information) compare the clusters with the known labels; higher scores indicate greater alignment. The silhouette score measures cluster separation in feature space. The silhouette score is estimated using a random sample of up to 5,000 rows to reduce computation time.
+ARI (Adjusted Rand Index) and NMI (Normalized Mutual Information) compare the clusters with the known labels; higher scores indicate greater alignment. The silhouette score measures cluster separation in feature space. The silhouette score is estimated using a random sample of up to 5,000 rows for K-Means++ and 2,000 for Hierarchical Clustering to reduce computation time.
 
 PCA plots project the standardized features into two dimensions for visualization. On the left is the clustering of known tissue labels, and on the right is the clustering using K-Means++ / agglomerative clustering on the feature set.
 
@@ -193,3 +200,37 @@ Agglomerative clustering (Ward linkage, 9 clusters) was run on a random subset o
 These results were generated from a sample of 15,000 images from the `NCT-CRC-HE-100K` dataset due to Hierarchical Clustering and its high memory usage. Especially, considering using Ward's distance looking at all distances of points between clusters. This subset minimizes memory usage, while still provides an accurate representation of the data and PCA plots that are able to be visually understood. However, there are limitations with using a smaller subset, as hierarchical clustering may suffer from not being able to identify rare classes. Additionally, the silhouette score of K-Means++ and Hierarchical Clustering should not be compared to to the differences in sample size. Each should be studied within it's own individual clustering technique. Again, these results are exploratory and intended to be supplement the findings of supervised clustering in an effort to generate better clusterings and identify which feature groups perform best.
 
 For score comparison, see `clustering_scores.csv` within the `hierarchical` and `kmeans` subfolders. For individual feature-sets, each set is listed there associated composition tables and PCA plots.
+
+## Testing
+
+The automated test suite can be found at:
+
+```
+image_validation/tests/test_validation.py
+``` 
+
+These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
+
+- **All feature sets are present:** `clustering_scores.csv` has exactly 7 rows: RGB, GLCM, LBP, Gabor, RGB + GLCM, Texture, and All Features.
+- **Metrics are in valid ranges:** ARI and silhouette are between -1 and 1, and NMI is between 0 and 1.
+- **Scores are sorted:** rows in `clustering_scores.csv` are in descending order of ARI.
+- **Feature counts are consistent:** `RGB + GLCM` = RGB + GLCM, `Texture` = GLCM + LBP + Gabor, and `All Features` = RGB + Texture.
+- **Percentages are valid:** each row of the composition percent tables sums to about 100% (within rounding).
+- **Sample sizes match:** the hierarchical composition counts add up to the recorded subset size (15,000 images).
+- **K-means uses the same data for every feature set:** the K-means composition counts have the same total for all feature sets.
+
+## Running Tests
+
+From the repository root run the following command:
+
+    python unsupervised_clustering/run_tests.py
+
+## Limitations
+
+| Limitation | Details |
+|---|---|
+| Hierarchical uses a subset | Ward linkage is memory-intensive, so it runs on a random 15,000-image sample (seed 5). K-means uses the full dataset, so ARI and NMI are only roughly comparable. |
+| Silhouette not comparable | Computed on different random samples (5,000 for K-means, 2,000 for hierarchical). It also measures compactness, not agreement with tissue labels (LBP has the top silhouette but mid-range ARI and NMI). |
+| Rare classes | A random subset can underrepresent smaller classes, so hierarchical cluster compositions are noisier.  |
+| Fixed k = 9 | Matches the nine tissue classes. Labels are used only for evaluation and plot coloring. |
+| PCA plots | Two components capture only part of the variance, so plot overlap doesn't necessarily mean the clusters are inseparable. |
