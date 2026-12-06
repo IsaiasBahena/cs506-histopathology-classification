@@ -12,6 +12,9 @@ from sklearn.preprocessing import StandardScaler
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 df = pd.read_csv(PROJECT_ROOT / "handcrafted_features" / "outputs" / "combined_features.csv")
+df = df.loc[
+    df["dataset"] == "NCT-CRC-HE-100K"
+].reset_index(drop=True)
 label_column = "label"
 metadata_columns = ["id", "path", "label", "dataset"]
 y = df[label_column]
