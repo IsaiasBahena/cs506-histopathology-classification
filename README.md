@@ -532,23 +532,50 @@ Detailed implementation instructions, extraction commands, validation results, a
 
 ## SVD-Based Feature Representation
 
-<!-- Person 3 -->
-
 ### Motivation
+The goal is a pixel-based representation to compare against the handcrafted features by person 2.
+The raw 224x224 RGB images are too much computation for classical models on 100k images.
+We test whether raw compressed pixel structure is enough to classify tissue.
 
 ### Image Downsampling and Pixel Representation
+Each image is converted to RGB and downsampled 224 -> 32x32.
+Each image is flattened in (row, column, channel) order: 32x32x3 = 3,072 features (64x64x3 = 12,288).
 
 ### SVD Methodology
+Scale pixels to [0, 1], subtract the mean training image, then run randomized SVD.
 
 ### Training-Only Transformation Fitting
+The SVD is fitted only on the 80,000 train images.
+The 20,000 val images and the 7,180 CRC-VAL-HE-7K test images are only transformed with the already-fitted model.
 
 ### Explained Variance
+Component 1 alone explains 48.0% of the variance, which reflects overall brightness and stain intensity.
+80% is reached at k = 158.
 
 ### Reconstruction Analysis
+Validation images rebuilt from k = 8 components keep only the average color.
+k = 32 adds coarse layout.
+k = 128-256 recovers recognizable structure, such as glands in NORM and fat cell outlines in ADI.
 
 ### Computational Performance
+Measured on 80K train images with 16 cores, 13 GB RAM, WSL2.
+Fit time is the median of 3 fits.
+
+| Res | k | Fit time | Peak mem | Var. explained |
+|---|---:|---:|---:|---:|
+| 32x32 | 16 | 2.8 s | 1.01 GB | 61.8% |
+| 32x32 | 64 | 3.2 s | 1.06 GB | 71.8% |
+| 32x32 | 256 | 6.7 s | 1.24 GB | 84.8% |
+| 64x64 | 16 | 8.9 s | 3.96 GB | 52.1% |
+| 64x64 | 64 | 10.1 s | 4.01 GB | 60.8% |
+| 64x64 | 256 | 19.6 s | 4.20 GB | 72.9% |
 
 ### SVD Representation Summary
+Best SVD result: Random Forest, k = 32, macro F1 0.698.
+Logistic Regression is about 0.50 for every k.
+That is below the RGB histogram baseline (LR 0.781, RF 0.933) and all handcrafted features (RF 0.963).
+High explained variance doesn't mean good class separation.
+SVD captures where texture sits in the patch, while tissue type doesn't depend on position.
 
 ## Supervised Classification
 
