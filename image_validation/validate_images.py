@@ -16,11 +16,10 @@ from tqdm import tqdm
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DATA_DIR = PROJECT_ROOT / "data"
-METADATA_PATH = DATA_DIR / "full" / "image_metadata.csv"
+FULL_DIR = DATA_DIR / "full"
+METADATA_PATH = FULL_DIR / "image_metadata.csv"
 
 REPORTS_DIR = PROJECT_ROOT / "image_validation" / "reports"
-SUMMARY_PATH = REPORTS_DIR / "image_quality_summary.json"
-ISSUES_PATH = REPORTS_DIR / "image_quality_issues.csv"
 SUMMARY_PATH = REPORTS_DIR / "image_quality_summary.json"
 ISSUES_PATH = REPORTS_DIR / "image_quality_issues.csv"
 
@@ -87,15 +86,20 @@ def add_issue(issues, issue_type, path, **details):
 # ============================================================
 
 def normalize_path(path):
-    """Convert metadata paths into platform-independent Path objects."""
+    """Normalize metadata path separators for the current platform."""
 
     return Path(str(path).replace("\\", "/"))
 
 
-def resolve_image_path(relative_path):
-    """Resolve an image path relative to the data directory."""
+def resolve_image_path(path):
+    """Resolve absolute or legacy data-relative metadata paths."""
 
-    return DATA_DIR / normalize_path(relative_path)
+    normalized_path = normalize_path(path)
+
+    if normalized_path.is_absolute():
+        return normalized_path.resolve()
+
+    return (DATA_DIR / normalized_path).resolve()
 
 
 def has_missing_values(row, columns):
@@ -171,7 +175,7 @@ def validate_metadata_row(row, issues):
     ):
         return
 
-    path = normalize_path(row.path)
+    path = resolve_image_path(row.path)
 
     # Validate tissue label.
     if row.label not in VALID_LABELS:
@@ -195,8 +199,8 @@ def validate_metadata_row(row, issues):
 
     # Validate expected directory structure.
     expected_path = (
-        Path("full") / row.dataset / row.label / row.id
-    )
+        FULL_DIR / row.dataset / row.label / row.id
+    ).resolve()
 
     if path != expected_path:
         add_issue(
@@ -247,20 +251,25 @@ def validate_dimensions(image, row, issues):
 
     actual_size = image.size
 
-    if has_missing_values(row, ("width", "height")):
-        return
+    metadata_size = None
 
-    metadata_size = (row.width, row.height)
+    if not has_missing_values(row, ("width", "height")):
+        metadata_size = (row.width, row.height)
 
-    if (
-        actual_size != EXPECTED_SIZE
-        or actual_size != metadata_size
-    ):
+    invalid_expected_size = actual_size != EXPECTED_SIZE
+
+    metadata_mismatch = (
+        metadata_size is not None
+        and actual_size != metadata_size
+    )
+
+    if invalid_expected_size or metadata_mismatch:
         add_issue(
             issues,
             "invalid_dimensions",
             row.path,
             actual_size=actual_size,
+            expected_size=EXPECTED_SIZE,
             metadata_size=metadata_size
         )
 
@@ -268,19 +277,26 @@ def validate_dimensions(image, row, issues):
 def validate_color_mode(image, row, issues):
     """Validate image color mode and metadata agreement."""
 
-    if pd.isna(row.color_mode):
-        return
+    metadata_mode = (
+        None if pd.isna(row.color_mode)
+        else row.color_mode
+    )
 
-    if (
-        image.mode != EXPECTED_MODE
-        or image.mode != row.color_mode
-    ):
+    invalid_expected_mode = image.mode != EXPECTED_MODE
+
+    metadata_mismatch = (
+        metadata_mode is not None
+        and image.mode != metadata_mode
+    )
+
+    if invalid_expected_mode or metadata_mismatch:
         add_issue(
             issues,
             "invalid_color_mode",
             row.path,
             actual_mode=image.mode,
-            metadata_mode=row.color_mode
+            expected_mode=EXPECTED_MODE,
+            metadata_mode=metadata_mode
         )
 
 

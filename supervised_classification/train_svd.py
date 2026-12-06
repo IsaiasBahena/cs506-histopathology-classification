@@ -11,11 +11,12 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import accuracy_score,f1_score,classification_report,confusion_matrix
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 def main():
- p=argparse.ArgumentParser();p.add_argument('--svd',required=True);p.add_argument('--out',default='results');p.add_argument('--manifest',required=True);a=p.parse_args()
- out=Path(a.out);out.mkdir(parents=True,exist_ok=True);df=pd.read_csv(a.svd)
+ out=PROJECT_ROOT / "supervised_classification" / "results";out.mkdir(parents=True,exist_ok=True);df=pd.read_csv(PROJECT_ROOT / "svd" / "outputs" / "full" / "svd_32px_features.csv")
  assert not df.duplicated(['dataset','id']).any()
- m=pd.read_csv(a.manifest);z=m.merge(df[['dataset','id','split','label']],on=['dataset','id'],suffixes=('_old','_svd'),how='outer',validate='one_to_one',indicator=True)
+ m=pd.read_csv(PROJECT_ROOT / "supervised_classification" / "results" / "split_manifest.csv");z=m.merge(df[['dataset','id','split','label']],on=['dataset','id'],suffixes=('_old','_svd'),how='outer',validate='one_to_one',indicator=True)
  assert (z._merge=='both').all() and (z.split_old==z.split_svd).all() and (z.label_old==z.label_svd).all()
  assert ((df.split=='test')==(df.dataset=='CRC-VAL-HE-7K')).all()
  tr=df[df.split=='train'];va=df[df.split=='val'];assert len(tr)==80000 and len(va)==20000

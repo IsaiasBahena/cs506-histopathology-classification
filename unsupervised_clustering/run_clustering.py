@@ -61,7 +61,7 @@ hierarchical_positions = rng.choice(
 )
 #defining the paths for the results
 #will be /clusteringResults, and within that children folders kmeans, and hierarchical each having their own results for various feature sets
-output_dir = Path("unsupervised_clustering/clusteringResults")
+output_dir = PROJECT_ROOT / "unsupervised_clustering" / "clusteringResults"
 kmeans_output_dir = output_dir / "kmeans"
 hierarchical_output_dir = output_dir / "hierarchical"
 

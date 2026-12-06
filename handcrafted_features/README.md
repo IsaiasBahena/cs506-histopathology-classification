@@ -1,4 +1,3 @@
-
 # Handcrafted Feature Extraction
 
 This directory contains scripts for extracting, combining, validating, and analyzing handcrafted image features from colorectal histopathology images.
@@ -222,6 +221,8 @@ handcrafted_features/
 ├── validate_features.py
 ├── validate_combined.py
 ├── visualize_features.py
+├── tests/
+│   └── test_features.py
 ├── figures/
 │   ├── class_distributions/
 │   │   ├── rgb_class_distributions.png
@@ -260,44 +261,76 @@ handcrafted_features/
 - `validate_features.py`: Validates extracted RGB histogram, GLCM, LBP, and Gabor feature matrices.
 - `validate_combined.py`: Independently validates the combined feature matrix against the four original source files.
 - `visualize_features.py`: Generates class-wise feature distributions, correlation heatmaps, correlation summaries, and ANOVA feature rankings.
+- `tests/test_features.py`: Contains 25 automated unit tests that verify feature dimensions, numerical validity, deterministic extraction, histogram normalization, mathematically predictable responses, feature name consistency, and the combined feature representation. All tests use synthetic images and require no external datasets.
 - `figures/`: Stores generated exploratory analysis figures and summary CSV files.
 - `outputs/`: Stores generated feature matrices and extraction progress files. This directory is excluded from Git.
 
 ## Installation
 
-From the repository root, install the required dependencies:
+All commands in this README should be executed from the
+
+repository root.
+
+Install the project dependencies:
 
 ```bash
-pip install -r handcrafted_features/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-The implementation uses NumPy, pandas, Pillow, scikit-image, SciPy, Matplotlib, Seaborn, and scikit-learn.
+Alternatively, to install only the dependencies required
 
-The Gabor implementation requires SciPy for FFT-based convolution and scikit-image for Gabor kernel generation.
+for handcrafted feature extraction and analysis:
+
+```bash
+python -m pip install -r handcrafted_features/requirements.txt
+```
+
+The implementation uses NumPy, pandas, Pillow, scikit-image,
+
+SciPy, Matplotlib, Seaborn, and scikit-learn.
+
+The Gabor implementation requires SciPy for FFT-based
+
+convolution and scikit-image for Gabor kernel generation.
+
+Automated unit testing requires pytest, which is included
+
+in the root project requirements.
+
+The handcrafted feature extraction, validation, visualization,
+
+and unit testing pipelines were successfully executed on
+
+Windows using Python 3.11.3.
 
 ## Extracting Features
 
-### RGB Histogram Feature Extraction
+### Metadata Preparation
 
-Run the RGB histogram extractor from the repository root:
+Download and extract both full datasets following [data/README.md](../data/README.md). The 1% sample is not required for this pipeline.
+
+```text
+data/full/
+├── NCT-CRC-HE-100K/
+├── CRC-VAL-HE-7K/
+└── image_metadata.csv
+```
+
+Generate metadata from the repository root:
+
+```bash
+python data/build_metadata_full.py
+```
+
+The metadata contains 107,180 records with image identifiers, absolute paths, tissue labels, dataset membership, image dimensions, and color modes. Generate it locally on each machine. The extractor uses `id`, `path`, `label`, and `dataset`, checking required columns, missing values, duplicate `(dataset, id)` keys, and duplicate paths.
+
+### RGB Histogram Feature Extraction
 
 ```bash
 python handcrafted_features/extract_features.py --method rgb_histogram --bins 16 --batch-size 1000
 ```
 
-The script processes all images listed in the metadata and writes the results to:
-
-```text
-handcrafted_features/outputs/rgb_histogram_16.csv
-```
-
-It also creates:
-
-```text
-handcrafted_features/outputs/rgb_histogram_16.progress.json
-```
-
-The progress file records the extraction configuration, completed image count, and elapsed time.
+The output is `handcrafted_features/outputs/rgb_histogram_16.csv` (107,180 rows and 52 columns). Extraction progress is recorded in `handcrafted_features/outputs/rgb_histogram_16.progress.json`, including configuration, completed image count, and elapsed time.
 
 ### GLCM Feature Extraction
 
@@ -440,7 +473,11 @@ If the feature extraction implementation or its configuration changes, existing 
 
 The combination script operates on completed feature CSV files and does not require the original image files.
 
+Checkpoint compatibility requires exact agreement between saved and current metadata, including row order, identifiers, labels, dataset membership, and paths. If the repository moves, verify compatibility before resuming. Completed matrices do not need re-extraction solely because paths change, provided image identity and feature values are preserved.
+
 ## Output Format
+
+All matrices share `id`, `path`, `label`, and `dataset`. Absolute paths are machine-specific. Use `(dataset, id)` to align representations and dataset splits across machines rather than row positions or absolute paths. The existing combination script joins the four locally generated matrices by path, so their paths must agree.
 
 ### RGB Histogram Output
 
@@ -449,7 +486,7 @@ The RGB histogram CSV contains 107,180 rows and 52 columns:
 | Columns | Description |
 |---|---|
 | `id` | Image identifier |
-| `path` | Relative image path |
+| `path` | Absolute image path generated from local metadata |
 | `label` | Ground-truth tissue class |
 | `dataset` | Source dataset |
 | `r_hist_000` through `r_hist_015` | Red-channel histogram |
@@ -514,11 +551,9 @@ lbp_p8_r1_hist_000
 lbp_p8_r1_hist_001
 ...
 lbp_p8_r1_hist_009
-
 lbp_p16_r2_hist_000
 ...
 lbp_p16_r2_hist_017
-
 lbp_p24_r3_hist_000
 ...
 lbp_p24_r3_hist_025
@@ -629,59 +664,47 @@ For example:
 
 ```python
 import pandas as pd
-
 df = pd.read_csv(
     "handcrafted_features/outputs/combined_features.csv"
 )
-
 metadata_columns = ["id", "path", "label", "dataset"]
-
 rgb_columns = [
     column
     for column in df.columns
     if column.startswith(("r_hist_", "g_hist_", "b_hist_"))
 ]
-
 glcm_columns = [
     column
     for column in df.columns
     if column.startswith("glcm_")
 ]
-
 lbp_columns = [
     column
     for column in df.columns
     if column.startswith("lbp_")
 ]
-
 gabor_columns = [
     column
     for column in df.columns
     if column.startswith("gabor_")
 ]
-
 # Individual feature families
 X_rgb = df[rgb_columns]
 X_glcm = df[glcm_columns]
 X_lbp = df[lbp_columns]
 X_gabor = df[gabor_columns]
-
 # Selected combinations
 X_rgb_glcm = df[rgb_columns + glcm_columns]
-
 X_texture = df[
     glcm_columns + lbp_columns + gabor_columns
 ]
-
 # All handcrafted features
 feature_columns = [
     column
     for column in df.columns
     if column not in metadata_columns
 ]
-
 X_all = df[feature_columns]
-
 # Tissue labels
 y = df["label"]
 ```
@@ -692,12 +715,74 @@ The dataset split and any learned preprocessing transformations should be handle
 
 ## Validation
 
+### Automated Unit Testing
+
+The handcrafted feature extraction functions are tested
+
+using `pytest`. The tests operate on synthetic RGB images
+
+and do not require downloading the datasets or generating
+
+the full feature matrices.
+
+Run the tests from the repository root:
+
+```bash
+python -m pytest handcrafted_features/tests -v
+```
+
+The test suite covers:
+
+- Expected feature vector dimensions.
+- Finite numerical feature values.
+- Deterministic feature extraction.
+- RGB histogram normalization and known color distributions.
+- RGB histogram parameter and input validation.
+- GLCM properties for uniform images.
+- GLCM parameter validation.
+- Multi-scale LBP histogram normalization.
+- Nonnegative Gabor magnitude statistics.
+- Gabor responses to zero-valued images.
+- Feature name consistency.
+- Combined 162-dimensional feature representation.
+
+#### Unit Test Results
+
+| Test Category | Passed | Total |
+|---|---:|---:|
+| General extraction tests | 12 | 12 |
+| RGB histogram tests | 4 | 4 |
+| GLCM tests | 2 | 2 |
+| LBP tests | 1 | 1 |
+| Gabor tests | 2 | 2 |
+| Feature name consistency | 3 | 3 |
+| Combined representation | 1 | 1 |
+| **Total** | **25** | **25** |
+
+All 25 tests passed in 6.40 seconds in the local
+
+Windows environment using Python 3.11.3 and pytest 9.0.3.
+
+The tests are designed for integration into GitHub Actions
+
+because they do not depend on external datasets or
+
+generated feature files.
+
+Automated unit testing complements the full feature matrix
+
+validation described below. Unit tests verify individual
+
+extractor behavior, while full matrix validation verifies
+
+the integrity of the extracted dataset-level representations.
+
 ### RGB Histogram Validation
 
 To validate the saved RGB histogram features, run:
 
 ```bash
-python handcrafted_features/validate_features.py --method rgb_histogram
+python handcrafted_features/validate_features.py --method rgb_histogram --bins 16
 ```
 
 The validation checks include:
@@ -959,6 +1044,12 @@ The combined dataset preserves the original feature values and image association
 
 No feature misalignment or numerical inconsistencies were detected within the configured validation tolerances.
 
+### Metadata Alignment and Final Validation
+
+After regenerating local metadata, all five existing matrices were aligned by `(dataset, id)`. All 535,900 path entries were updated, with exact numerical agreement for non-path values verified after saving. All identifiers, labels, and resolved paths matched the regenerated metadata. All four individual validators and the combined validator passed again. No feature re-extraction was required.
+
+The combined representation contains 17,363,160 numerical feature values. RGB channel sums ranged from 0.999999921545 to 1.000000074054. The LBP normalization ranges and GLCM/Gabor checks reported above were reproduced.
+
 ### Overall Extraction Summary
 
 | Feature Family | Features | Extraction Time | Validation |
@@ -977,7 +1068,7 @@ The four feature matrices were subsequently merged into a single 162-dimensional
 
 The combined dataset was independently validated against the original feature files, with all checks passing.
 
-These checks confirm the structural and numerical validity of the feature matrices, but classification experiments are still required to evaluate their predictive usefulness.
+These checks confirm structural and numerical validity. Predictive usefulness is evaluated separately by the supervised classification experiments.
 
 ## Exploratory Feature Analysis
 
@@ -1017,6 +1108,10 @@ Generated figures and analysis results are saved under:
 handcrafted_features/figures/
 ```
 
+### Visualization Reproducibility
+
+The visualization command was rerun after metadata migration. All nine PNG figures and two CSV summaries were regenerated using 100,000 development images. The 59 highly correlated pairs and ANOVA rankings were reproduced, and Git reported no changes to the tracked artifacts on the local Windows environment. Cross-platform byte-for-byte reproducibility has not been established.
+
 ### Class-Wise Feature Distributions
 
 Representative features from each family were visualized using boxplots across the nine tissue classes.
@@ -1044,9 +1139,7 @@ However, an individual histogram-bin value represents the proportion of pixels w
 
 Generated figure:
 
-```text
-figures/class_distributions/rgb_class_distributions.png
-```
+![RGB class-wise feature distributions](figures/class_distributions/rgb_class_distributions.png)
 
 #### GLCM
 
@@ -1066,9 +1159,7 @@ The observed differences indicate that GLCM captures meaningful variation in loc
 
 Generated figure:
 
-```text
-figures/class_distributions/glcm_class_distributions.png
-```
+![GLCM class-wise feature distributions](figures/class_distributions/glcm_class_distributions.png)
 
 #### Local Binary Patterns
 
@@ -1087,9 +1178,7 @@ However, individual LBP histogram bins do not completely separate all nine class
 
 Generated figure:
 
-```text
-figures/class_distributions/lbp_class_distributions.png
-```
+![LBP class-wise feature distributions](figures/class_distributions/lbp_class_distributions.png)
 
 #### Gabor Features
 
@@ -1106,9 +1195,7 @@ These observations suggest that oriented spatial texture responses capture class
 
 Generated figure:
 
-```text
-figures/class_distributions/gabor_class_distributions.png
-```
+![GABOR class-wise feature distributions](figures/class_distributions/gabor_class_distributions.png)
 
 #### Summary of Class-Wise Distributions
 
@@ -1152,6 +1239,8 @@ However, the absence of cross-family correlations above 0.95 does not establish 
 
 #### RGB Correlations
 
+![RGB Pearson correlation heatmap](figures/correlations/rgb_correlation.png)
+
 The RGB correlation heatmap exhibits structured relationships between neighboring intensity bins and across color channels.
 
 Correlations within each channel are partly influenced by the fact that histogram bins are normalized to sum to 1.
@@ -1161,6 +1250,8 @@ Some neighboring bins exhibit positive correlations, while other bins exhibit ne
 These patterns reflect relationships among the color distributions of the images.
 
 #### GLCM Correlations
+
+![GLCM Pearson correlation heatmap](figures/correlations/glcm_correlation.png)
 
 The GLCM correlation heatmap exhibits strong positive and negative correlations between several texture statistics.
 
@@ -1182,6 +1273,8 @@ However, different GLCM properties can still describe distinct aspects of textur
 
 #### LBP Correlations
 
+![LBP Pearson correlation heatmap](figures/correlations/lbp_correlation.png)
+
 The LBP correlation heatmap exhibits block structures corresponding to the three neighborhood configurations.
 
 Some histogram bins are strongly correlated across different scales.
@@ -1193,6 +1286,8 @@ These relationships suggest that certain local binary patterns are related acros
 Other bins exhibit weaker or negative correlations, indicating variation in the captured texture information.
 
 #### Gabor Correlations
+
+![GABOR Pearson correlation heatmap](figures/correlations/gabor_correlation.png)
 
 The Gabor correlation heatmap exhibits predominantly positive correlations between filter-response features.
 
@@ -1342,6 +1437,8 @@ All 162 features are ranked by descending F-statistic.
 
 The PNG visualizes the 20 highest-ranked features, colored by feature family.
 
+![Top 20 features by ANOVA F-statistic](figures/feature_analysis/top_features_anova.png)
+
 ### Exploratory Analysis Summary
 
 The exploratory analysis produced three main findings.
@@ -1434,12 +1531,13 @@ Feature selection or dimensionality reduction may also be considered if the comb
 
 ### Supervised Classification
 
-The handcrafted feature matrices can be used as inputs to classical machine learning classifiers, including:
+The supervised classification component evaluates handcrafted feature representations using a majority-class baseline and classical classifiers including:
 
 - Logistic Regression
 - Decision Trees
 - Random Forests
-- Support Vector Machines
+
+See [supervised classification results](../supervised_classification/RESULTS.md) and [SVD comparison](../supervised_classification/SVD_RESULTS.md) for the group's reported experiments. Internal validation results must be distinguished from independent test performance.
 
 The same training and evaluation splits should be used when comparing feature representations.
 
@@ -1451,14 +1549,13 @@ CRC-VAL-HE-7K should remain reserved for independent final evaluation.
 
 The feature matrices can also be used for unsupervised clustering experiments.
 
-Potential methods include:
+Methods considered in the clustering component include:
 
 - K-Means
 - K-Means++
 - Hierarchical clustering
-- DBSCAN
 
-Clustering quality can be compared across feature families and selected combinations.
+See [unsupervised clustering](../unsupervised_clustering/README.md) for the implemented experiments and results. Clustering quality can be compared across feature families and selected combinations.
 
 Because clustering methods often depend on distances between feature vectors, feature scaling should be considered carefully.
 
@@ -1478,7 +1575,9 @@ The original individual feature CSVs can also be shared when experiments require
 
 The combined dataset contains the same original features, so individual feature families can be selected directly using their column names.
 
-## Planned Features
+## Limitations and Future Work
+
+The descriptors summarize patch-level color and texture rather than explicitly identifying biological structures. Absolute paths are local to each machine, and the image-level development split may overestimate generalization when related patches occur in different partitions. The descriptive ANOVA and correlation analyses use the entire development dataset and must not be used as fitted feature-selection procedures without restricting fitting to training data.
 
 Future implementations may include:
 
