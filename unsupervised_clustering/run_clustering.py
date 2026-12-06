@@ -9,7 +9,9 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-df = pd.read_csv("handcrafted_features/combined_features.csv")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+df = pd.read_csv(PROJECT_ROOT / "handcrafted_features" / "outputs" / "combined_features.csv")
 df = df.loc[
     df["dataset"] == "NCT-CRC-HE-100K"
 ].reset_index(drop=True)
