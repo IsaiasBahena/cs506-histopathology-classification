@@ -14,7 +14,7 @@ tissueClasses = ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"
 state = 1 #in order to make reproducable and same subset, having a set state
 metadata = pd.read_csv(SAMPLE_DIR / "image_metadata_1pct.csv") #getting data from the 1% metadata csv
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-metadata = metadata[metadata["label"].isin(tissueClasses)].copy()
+metadata = metadata[((metadata["dataset"] == "NCT-CRC-HE-100K") & metadata["label"].isin(tissueClasses))].copy()
 manifest = metadata.sort_values("id")
 
 #helper method to obtain n samples from each class
@@ -44,7 +44,7 @@ def build_montage():
             ax = axes[row, col + 1]
             ax.axis("off")
             if col < len(examples):
-                image_path = DATA_DIR / examples.iloc[col]["path"]
+                image_path = examples.iloc[col]["path"]
                 with Image.open(image_path) as image:
                     ax.imshow(image.convert("RGB"))
     fig.suptitle("Visual Sampling of Each Tissue Class", y=0.99)
@@ -57,7 +57,7 @@ def build_mean_brightness_figure():
     feature_rows = sample_tissue_class(n=50)
     brightness_by_class = {label: [] for label in tissueClasses}
     for _, row in feature_rows.iterrows():
-        image_path = DATA_DIR / row["path"]
+        image_path = row["path"]
         with Image.open(image_path) as image:
             pixels = np.asarray(image.convert("RGB"), dtype=np.float32)
         brightness_by_class[row["label"]].append(float(pixels.mean()))
@@ -87,7 +87,7 @@ def build_color_intensity_distribution_figure():
         class_images = feature_rows[feature_rows["label"] == label]
         histograms = [[], [], []] #one distribution per color value (red, green, blue)
         for _, row in class_images.iterrows():
-            image_path = DATA_DIR / row["path"]
+            image_path = row["path"]
             with Image.open(image_path) as image:
                 pixels = np.asarray(image.convert("RGB"))
             for colorChannel in range(3):

@@ -208,10 +208,7 @@ def extract_features(method, bins=16, batch_size=1000):
             for i, row in enumerate(
                 batch_metadata.itertuples(index=False)
             ):
-                # Metadata uses Windows-style relative paths.
-                image_path = Path(
-                    str(row.path).replace("\\", "/")
-                )
+                image_path = row.path
 
                 try:
                     with Image.open(image_path) as image:
