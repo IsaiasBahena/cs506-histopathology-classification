@@ -12,13 +12,69 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ### Supported Environment
 
+The Makefile was written and tested on Ubuntu. It should work on macOS and Windows as well.
+
+### Full Execution
+
+To run everything from "Installation" to "Reproducing Results", run
+
+```
+make all
+```
+
+The following instructions assume you want to do each step separately. Run the commands in order.
+
 ### Installation
+
+To make the Python virtual environment and install all requirements, run
+
+```
+make install
+```
 
 ### Dataset Acquisition
 
+To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
+
+```
+make collect
+```
+
+To do image validation, preprocessing, EDA, and visual exploration, run
+
+```
+make analyze
+```
+
 ### Reproducing Results
 
+To extract all features, run
+
+```
+make extract
+```
+
+To do SVD, supervised classification, and unsupervised clustering, run
+
+```
+make classify
+```
+
 ### Running Automated Tests
+
+To run automated tests for image validation, handcrafted features, SVD, and unsupervised clustering, run
+
+```
+make test
+```
+
+### Cleaning Up
+
+To remove the virtual environment, run
+
+```
+make clean
+```
 
 ## Table of Contents
 
