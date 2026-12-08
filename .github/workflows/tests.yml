@@ -1,0 +1,11 @@
+name: tests
+run-name: ${{ github.actor }} is running tests
+on: [push]
+jobs:
+  run-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m venv env
+      - run: env/bin/pip install -r requirements.txt
+      - run: env/bin/python -m pytest image_validation/tests handcrafted_features/tests svd/tests unsupervised_clustering/tests -v
