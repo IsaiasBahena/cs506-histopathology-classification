@@ -12,13 +12,90 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ### Supported Environment
 
+The Makefile was written on Ubuntu. It was tested on Ubuntu and Windows, but should also work on macOS.
+
+### Full Execution
+
+To run everything from "Installation" to "Reproducing Results", run
+
+```
+make all
+```
+
+The following instructions assume you want to do each step separately. They detail where outputs can be found. Run the commands in order.
+
 ### Installation
+
+To make the Python virtual environment and install all requirements, run
+
+```
+make install
+```
 
 ### Dataset Acquisition
 
+To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
+
+```
+make collect
+```
+
+Outputs can be found in
+- data/full
+- data/sample_1pct
+
+To do image validation, preprocessing, EDA, and visual exploration, run
+
+```
+make analyze
+```
+
+Outputs can be found in
+- image_validation/reports
+- preprocessing/figures
+- preprocessing/output
+- eda/figures
+- visual_exploration/figures
+
 ### Reproducing Results
 
+To extract and validate all features, run
+
+```
+make extract
+```
+
+Outputs can be found in
+- handcrafted_features/figures
+- handcrafted_features/outputs
+
+To do SVD, supervised classification, and unsupervised clustering, run
+
+```
+make classify
+```
+
+Outputs can be found in
+- svd/outputs
+- svd/results
+- supervised_classification/results
+- unsupervised_clustering/clusteringResults
+
 ### Running Automated Tests
+
+To run automated tests for image validation, handcrafted features, SVD, and unsupervised clustering, run
+
+```
+make test
+```
+
+### Cleaning Up
+
+To remove the virtual environment, run
+
+```
+make clean
+```
 
 ## Table of Contents
 
@@ -532,23 +609,50 @@ Detailed implementation instructions, extraction commands, validation results, a
 
 ## SVD-Based Feature Representation
 
-<!-- Person 3 -->
-
 ### Motivation
+The goal is a pixel-based representation to compare against the handcrafted features by person 2.
+The raw 224x224 RGB images are too much computation for classical models on 100k images.
+We test whether raw compressed pixel structure is enough to classify tissue.
 
 ### Image Downsampling and Pixel Representation
+Each image is converted to RGB and downsampled 224 -> 32x32.
+Each image is flattened in (row, column, channel) order: 32x32x3 = 3,072 features (64x64x3 = 12,288).
 
 ### SVD Methodology
+Scale pixels to [0, 1], subtract the mean training image, then run randomized SVD.
 
 ### Training-Only Transformation Fitting
+The SVD is fitted only on the 80,000 train images.
+The 20,000 val images and the 7,180 CRC-VAL-HE-7K test images are only transformed with the already-fitted model.
 
 ### Explained Variance
+Component 1 alone explains 48.0% of the variance, which reflects overall brightness and stain intensity.
+80% is reached at k = 158.
 
 ### Reconstruction Analysis
+Validation images rebuilt from k = 8 components keep only the average color.
+k = 32 adds coarse layout.
+k = 128-256 recovers recognizable structure, such as glands in NORM and fat cell outlines in ADI.
 
 ### Computational Performance
+Measured on 80K train images with 16 cores, 13 GB RAM, WSL2.
+Fit time is the median of 3 fits.
+
+| Res | k | Fit time | Peak mem | Var. explained |
+|---|---:|---:|---:|---:|
+| 32x32 | 16 | 2.8 s | 1.01 GB | 61.8% |
+| 32x32 | 64 | 3.2 s | 1.06 GB | 71.8% |
+| 32x32 | 256 | 6.7 s | 1.24 GB | 84.8% |
+| 64x64 | 16 | 8.9 s | 3.96 GB | 52.1% |
+| 64x64 | 64 | 10.1 s | 4.01 GB | 60.8% |
+| 64x64 | 256 | 19.6 s | 4.20 GB | 72.9% |
 
 ### SVD Representation Summary
+Best SVD result: Random Forest, k = 32, macro F1 0.698.
+Logistic Regression is about 0.50 for every k.
+That is below the RGB histogram baseline (LR 0.781, RF 0.933) and all handcrafted features (RF 0.963).
+High explained variance doesn't mean good class separation.
+SVD captures where texture sits in the patch, while tissue type doesn't depend on position.
 
 ## Supervised Classification
 
@@ -835,7 +939,7 @@ These tests verify individual feature extraction functions independently of the 
 
 **Unsupervised Learning Tests**
 
-The automated test suite can be found at ```image_validation/tests/test_validation.py``` 
+The automated test suite can be found at ```unsupervised_clustering/tests/test_clustering.py``` 
 
 These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
 

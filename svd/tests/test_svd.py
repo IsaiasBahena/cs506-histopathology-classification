@@ -6,9 +6,9 @@ import pytest
 from PIL import Image
 from sklearn.decomposition import PCA
 
-from manifest import DEV_DATASET, TEST_DATASET, assign_splits, normalize_path, split_dev_set
-from pixels import downsample
-from svd_model import SvdModel, components_for_variance, fit_on_train_split, fit_svd, to_unit_float
+from svd.manifest import DEV_DATASET, TEST_DATASET, assign_splits, normalize_path, split_dev_set
+from svd.pixels import downsample
+from svd.svd_model import SvdModel, components_for_variance, fit_on_train_split, fit_svd, to_unit_float
 
 
 # ---------- downsampling ----------
@@ -158,7 +158,9 @@ def test_transform_matches_sklearn_pca(pixel_data):
 def test_transform_batches_give_same_result(pixel_data):
     train, val = pixel_data
     model = fit_svd(train, 8, seed=0)
-    np.testing.assert_allclose(model.transform(val, batch_size=7), model.transform(val), rtol=1e-6)
+    # BLAS may pick different float32 kernels for different batch shapes, so results can
+    # differ by a few ulps. Compare absolutely: a relative check blows up on features near 0.
+    np.testing.assert_allclose(model.transform(val, batch_size=7), model.transform(val), rtol=0, atol=1e-6)
 
 
 def test_full_rank_reconstruction_is_exact(pixel_data):
