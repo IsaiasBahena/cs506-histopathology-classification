@@ -939,7 +939,7 @@ These tests verify individual feature extraction functions independently of the 
 
 **Unsupervised Learning Tests**
 
-The automated test suite can be found at ```image_validation/tests/test_validation.py``` 
+The automated test suite can be found at ```unsupervised_clustering/tests/test_clustering.py``` 
 
 These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
 
