@@ -864,6 +864,18 @@ Although handcrafted features provide interpretable and computationally manageab
 
 ### Clustering Limitations
 
+Although using unsupervised clustering aided the efforts of determining which feature sets were able to perform best at creating meaningful clusterings, there were many limitations in this analyisis.
+
+**No testing against different K values.** In this analysis, creating 9 clusters because know that the data has 9 different tissue labels. This itself is somewhat of a violation, as traditionally unsupervised learning is using a dataset with no known labels, and seeing which k value provides the best clustering. However, in this as something that was exploratory using unsupervised clustering to reason about the feature sets and left supervised learning for predictions.
+
+**Hierarchical Clustering using a subset .** Because hierarchical clustering is very memory intensive, a subset of 15,000 images was used to create clusterings. For this reason, the composition tables between K-Means++ and Hierarchical are not comparable with different row sums. Additionally, rare classes may be underrepresented in this subset.
+
+**Only Ward's Distance for Hierarchical Clustering.**  Because only using ward's distance without other linkage methods like single or complete, the results may be too method specific.
+
+**PCA Visualizations are 2-dimensional.** Because the PCA plots only show 2 dimentions, it only captures a part of the variance. For instance, some overlapping points in 2D may be very well sepreated in a fuller space by increasing dimensions. There is a loss of information, yet on the otherhand, by increasing dimensionality it becomes harder to observe patterns. To reconcile with this, the reported explained variance is included in the PCA plot.
+
+**Different Silhouette evaluation samples.** Because Silhouette was evaluated off of 5,000 rows for K-Means++ and 2,000 rows for Hierarchical, again there is an issue of comparibility between scores because the usage of a smaller subset.
+
 ### Future Work
 
 #### Handcrafted Feature Extensions
@@ -1043,6 +1055,8 @@ Additional implementation details and reproduction instructions are available in
 ## Team Contributions
 
 <!-- Document each team member's actual contributions. -->
+
+**Alexander McBrier:** Responsible for conducting unsupervised clustering on the `NCT-CRC-HE-100K` training dataset, including K-means++ and Agglomerative (Ward's distance) clustering. Generated evaluation metrics (ARI, NMI, Silhouette), composition tables, and PCA visualizations as an exploratory step to see which feature subsets best seperated tissue types and created meaningful clusters, informing supervised learning.
 
 ## References
 
