@@ -12,13 +12,90 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ### Supported Environment
 
+The Makefile was written on Ubuntu. It was tested on Ubuntu and Windows, but should also work on macOS.
+
+### Full Execution
+
+To run everything from "Installation" to "Reproducing Results", run
+
+```
+make all
+```
+
+The following instructions assume you want to do each step separately. They detail where outputs can be found. Run the commands in order.
+
 ### Installation
+
+To make the Python virtual environment and install all requirements, run
+
+```
+make install
+```
 
 ### Dataset Acquisition
 
+To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
+
+```
+make collect
+```
+
+Outputs can be found in
+- data/full
+- data/sample_1pct
+
+To do image validation, preprocessing, EDA, and visual exploration, run
+
+```
+make analyze
+```
+
+Outputs can be found in
+- image_validation/reports
+- preprocessing/figures
+- preprocessing/output
+- eda/figures
+- visual_exploration/figures
+
 ### Reproducing Results
 
+To extract and validate all features, run
+
+```
+make extract
+```
+
+Outputs can be found in
+- handcrafted_features/figures
+- handcrafted_features/outputs
+
+To do SVD, supervised classification, and unsupervised clustering, run
+
+```
+make classify
+```
+
+Outputs can be found in
+- svd/outputs
+- svd/results
+- supervised_classification/results
+- unsupervised_clustering/clusteringResults
+
 ### Running Automated Tests
+
+To run automated tests for image validation, handcrafted features, SVD, and unsupervised clustering, run
+
+```
+make test
+```
+
+### Cleaning Up
+
+To remove the virtual environment, run
+
+```
+make clean
+```
 
 ## Table of Contents
 
@@ -819,6 +896,18 @@ No data augmentation, whitening, or alternative downsampling method was evaluate
 
 ### Clustering Limitations
 
+Although using unsupervised clustering aided the efforts of determining which feature sets were able to perform best at creating meaningful clusterings, there were many limitations in this analyisis.
+
+**No testing against different K values.** In this analysis, creating 9 clusters because know that the data has 9 different tissue labels. This itself is somewhat of a violation, as traditionally unsupervised learning is using a dataset with no known labels, and seeing which k value provides the best clustering. However, in this as something that was exploratory using unsupervised clustering to reason about the feature sets and left supervised learning for predictions.
+
+**Hierarchical Clustering using a subset .** Because hierarchical clustering is very memory intensive, a subset of 15,000 images was used to create clusterings. For this reason, the composition tables between K-Means++ and Hierarchical are not comparable with different row sums. Additionally, rare classes may be underrepresented in this subset.
+
+**Only Ward's Distance for Hierarchical Clustering.**  Because only using ward's distance without other linkage methods like single or complete, the results may be too method specific.
+
+**PCA Visualizations are 2-dimensional.** Because the PCA plots only show 2 dimentions, it only captures a part of the variance. For instance, some overlapping points in 2D may be very well sepreated in a fuller space by increasing dimensions. There is a loss of information, yet on the otherhand, by increasing dimensionality it becomes harder to observe patterns. To reconcile with this, the reported explained variance is included in the PCA plot.
+
+**Different Silhouette evaluation samples.** Because Silhouette was evaluated off of 5,000 rows for K-Means++ and 2,000 rows for Hierarchical, again there is an issue of comparibility between scores because the usage of a smaller subset.
+
 ### Future Work
 
 #### Handcrafted Feature Extensions
@@ -944,7 +1033,7 @@ These tests verify the SVD pipeline independently of the full dataset, including
 
 **Unsupervised Learning Tests**
 
-The automated test suite can be found at ```image_validation/tests/test_validation.py``` 
+The automated test suite can be found at ```unsupervised_clustering/tests/test_clustering.py``` 
 
 These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
 

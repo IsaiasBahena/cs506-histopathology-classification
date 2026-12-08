@@ -33,7 +33,7 @@ def downsample(image, size):
 def build_pixel_matrices():
     vectors = {size: [] for size in sizes}
     for _, row in manifest.iterrows():
-        with Image.open(DATA_DIR / row["path"]) as image:
+        with Image.open(row["path"]) as image:
             rgb = image.convert("RGB")
         for size in sizes:
             vector = np.asarray(downsample(rgb, size), dtype=np.uint8).reshape(-1)
@@ -61,7 +61,7 @@ def build_comparison_figure():
         squeeze=False
     )
     for row, (_, example) in enumerate(examples.iterrows()):
-        with Image.open(DATA_DIR / example["path"]) as image:
+        with Image.open(example["path"]) as image:
             rgb = image.convert("RGB")
         for col, size in enumerate(columns):
             ax = axes[row, col]

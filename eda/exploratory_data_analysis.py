@@ -7,7 +7,7 @@ import tifffile
 
 # Locate the project directory and metadata file
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_PATH = PROJECT_ROOT / "data" / "sample_1pct" / "image_metadata_1pct.csv"
+DATA_PATH = PROJECT_ROOT / "data" / "full" / "image_metadata.csv"
 
 # Load image metadata
 df = pd.read_csv(DATA_PATH)
@@ -42,7 +42,7 @@ plt.figure(figsize=(10, 6))
 
 bars = plt.bar(class_counts.index, class_counts.values)
 
-plt.title("Tissue Class Distribution (1% NCT Sample)")
+plt.title("Tissue Class Distribution (NCT)")
 plt.xlabel("Tissue Class")
 plt.ylabel("Number of Images")
 
@@ -91,11 +91,11 @@ def calculate_image_statistics(image_path):
     }
 
 
-# Analyze images in the NCT sample
+# Analyze NCT images
 image_statistics = []
 
 for _, row in df.iterrows():
-    image_path = PROJECT_ROOT / "data" / row["path"]
+    image_path = row["path"]
 
     stats = calculate_image_statistics(image_path)
 
@@ -131,7 +131,7 @@ plt.boxplot(
     medianprops={"color": "darkred", "linewidth": 2}
 )
 
-plt.title("Brightness Distribution by Tissue Class (1% NCT Sample)")
+plt.title("Brightness Distribution by Tissue Class (NCT)")
 plt.xlabel("Tissue Class")
 plt.ylabel("Mean Image Brightness (0-255)")
 plt.grid(axis="y", alpha=0.3)
@@ -160,7 +160,7 @@ plt.boxplot(
     medianprops={"color": "darkred", "linewidth": 2}
 )
 
-plt.title("Brightness Variability by Tissue Class (1% NCT Sample)")
+plt.title("Brightness Variability by Tissue Class (NCT)")
 plt.xlabel("Tissue Class")
 plt.ylabel("Within-Image Brightness Standard Deviation")
 plt.grid(axis="y", alpha=0.3)
