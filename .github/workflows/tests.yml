@@ -6,6 +6,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: python3 -m venv env
-      - run: env/bin/pip install -r requirements.txt
-      - run: env/bin/python -m pytest image_validation/tests handcrafted_features/tests svd/tests unsupervised_clustering/tests -v
+      - run: make install
+      - run: make test
