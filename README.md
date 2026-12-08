@@ -12,7 +12,7 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ### Supported Environment
 
-The Makefile was written and tested on Ubuntu. It should work on macOS and Windows as well.
+The Makefile was written on Ubuntu. It was tested on Ubuntu and Windows, but should also work on macOS.
 
 ### Full Execution
 
@@ -22,7 +22,7 @@ To run everything from "Installation" to "Reproducing Results", run
 make all
 ```
 
-The following instructions assume you want to do each step separately. Run the commands in order.
+The following instructions assume you want to do each step separately. They detail where outputs can be found. Run the commands in order.
 
 ### Installation
 
@@ -40,25 +40,46 @@ To acquire the 1% sample and full dataset, count the images, build the metadata,
 make collect
 ```
 
+Outputs can be found in
+- data/full
+- data/sample_1pct
+
 To do image validation, preprocessing, EDA, and visual exploration, run
 
 ```
 make analyze
 ```
 
+Outputs can be found in
+- image_validation/reports
+- preprocessing/figures
+- preprocessing/output
+- eda/figures
+- visual_exploration/figures
+
 ### Reproducing Results
 
-To extract all features, run
+To extract and validate all features, run
 
 ```
 make extract
 ```
+
+Outputs can be found in
+- handcrafted_features/figures
+- handcrafted_features/outputs
 
 To do SVD, supervised classification, and unsupervised clustering, run
 
 ```
 make classify
 ```
+
+Outputs can be found in
+- svd/outputs
+- svd/results
+- supervised_classification/results
+- unsupervised_clustering/clusteringResults
 
 ### Running Automated Tests
 
