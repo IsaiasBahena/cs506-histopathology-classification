@@ -783,6 +783,38 @@ Although handcrafted features provide interpretable and computationally manageab
 
 ### SVD Representation Limitations
 
+The SVD representation is fast to compute and requires no feature design, but it has several limitations that explain its weaker classification performance.
+
+**Dependence on pixel position.** Each SVD feature is a weighted sum of pixels at fixed locations.
+The same tissue structure shifted, rotated, or flipped within a patch produces different features, even though the tissue class is unchanged.
+Because tissue structures can appear anywhere in a patch, most leading components are smooth wave patterns rather than tissue-specific shapes.
+This is the main reason SVD reaches only about 0.50 macro F1 with Logistic Regression, compared with 0.78 for the RGB histogram baseline.
+
+**Variance is not class separation.** SVD is unsupervised and keeps the directions of largest pixel variance, regardless of whether they distinguish tissue classes.
+Component 1 alone explains 48.0% of the variance but mostly measures overall brightness and stain intensity.
+Adding components beyond k = 16 increases explained variance without improving Logistic Regression macro F1, and Random Forest performance decreases from 0.698 at k = 32 to 0.650 at k = 256.
+
+**Information loss from downsampling.** At 32x32, each pixel averages a 7x7 block of the original image.
+Nuclei shrink to one or two pixels and fine texture becomes speckle, so cell-level detail that distinguishes classes such as STR and NORM is largely lost before the SVD is applied.
+SVD performs worst on STR (0.15 F1) and NORM (0.18 F1) in the preliminary Logistic Regression comparison.
+
+**Linear representation.** SVD only captures linear structure in the pixel matrix.
+The gap between Logistic Regression (about 0.50) and Random Forest (0.698) suggests that class information in the SVD features is nonlinear, which a linear projection cannot make easier to separate.
+
+**Sensitivity to staining variation.** Several leading components (1, 2, and 10) are uniform brightness and color shifts.
+The representation therefore depends directly on stain intensity and color, and no stain normalization is applied.
+The SVD is fitted on NCT-CRC-HE-100K, so stain differences in the independently collected CRC-VAL-HE-7K test set may shift the features.
+
+**Limited retained variance.** Only the first 256 components were computed, capturing 84.8% of the variance at 32x32.
+An exact eigendecomposition shows that 90% of the variance requires 421 components and 95% requires 683.
+
+**Memory constraints at higher resolution.** Memory, not fit time, limits the resolution.
+At 64x64 the benchmark process peaked at 7.2 GB of RAM, and a float32 matrix of the 100,000 NCT-CRC-HE-100K images at the original 224x224 resolution would need about 60 GB.
+64x64 features were benchmarked but not evaluated in classification.
+
+**Single configuration.** Results are based on one fitted SVD (seed 506) and one train/validation split.
+No data augmentation, whitening, or alternative downsampling method was evaluated.
+
 ### Classification Limitations
 
 ### Clustering Limitations
@@ -858,7 +890,57 @@ All 25 tests passed in 6.40 seconds in the following local environment:
 
 These tests verify individual feature extraction functions independently of the full dataset pipeline.
 
-<!-- Person 3: Add SVD automated testing methodology and results. --> <!-- Other members: Add additional automated tests as applicable. -->
+#### SVD Representation Tests
+
+Automated unit tests were implemented using pytest to verify the downsampling, split assignment, and SVD fitting steps of the pixel-based representation.
+
+The tests use synthetic images and pixel matrices and do not require downloading either histopathology dataset.
+
+The test suite is located at [`svd/tests/test_svd.py`](svd/tests/test_svd.py).
+
+| Test Category | Number of Tests |
+|---|---:|
+| Downsampling and flattening | 4 |
+| Path normalization and split assignment | 6 |
+| Training-only SVD fitting | 2 |
+| SVD model correctness | 8 |
+| **Total** | **20** |
+
+The tests verify:
+
+- Expected downsampled shapes and flattened vector lengths (3,072 at 32x32 and 12,288 at 64x64).
+- Box averaging, so each output pixel is the mean of its block of original pixels.
+- Conversion of non-RGB images to three channels.
+- Normalization of Windows and relative paths, so feature matrices written on different operating systems can be joined.
+- Assignment of every image to exactly one of `train`, `val`, or `test`, with CRC-VAL-HE-7K images only in `test`.
+- Stratification of the train/validation split by tissue class.
+- Rejection of overlapping splits, missing development images, and test images placed in `train`.
+- That the SVD is fitted on `train` rows only: replacing every `val` and `test` pixel leaves the fitted model unchanged.
+- Agreement of the projected features and explained variance with an exact scikit-learn PCA.
+- Identical results when transforming in batches.
+- Exact reconstruction when all components are kept.
+- Sorted and bounded explained variance ratios.
+- Rejection of invalid component counts.
+- Saving and loading the fitted model without changing its output.
+
+To execute the SVD test suite, run the following command from the repository root:
+
+```bash
+python -m pytest svd -v
+```
+
+All 20 tests passed in 2.14 seconds in the following local environment:
+
+| Component | Version |
+|---|---|
+| Operating system | Linux (WSL2) |
+| Python | 3.12.9 |
+| pytest | 9.2.0 |
+| Tests passed | 20/20 |
+
+These tests verify the SVD pipeline independently of the full dataset, including the guarantee that no validation or test image influences the fitted transformation.
+
+<!-- Other members: Add additional automated tests as applicable. -->
 
 **Unsupervised Learning Tests**
 
@@ -967,6 +1049,38 @@ Additional implementation details and reproduction instructions are available in
 
 <!-- Document each team member's actual contributions. -->
 
+### Nomi Anwar - Image Preprocessing and SVD Representation
+
+**October check-in: image preprocessing** ([`preprocessing/`](preprocessing/README.md))
+
+- Implemented the downsampling pipeline that converts 224x224 images to 64x64 and 32x32 RGB with box averaging and flattens them into pixel vectors.
+- Verified the expected vector lengths (3,072 and 12,288 features).
+- Produced the side-by-side comparison of original and downsampled images across all nine tissue classes.
+- Measured array shapes, feature dimensions, and memory needs for each resolution, motivating 32x32 as the default SVD input.
+
+**Full project: SVD-based feature representation** ([`svd/`](svd/README.md))
+
+- Implemented the randomized SVD pipeline: downsampling, flattening, scaling, mean-centering, and projection onto the top 256 components.
+- Fitted the SVD on the 80,000 training images only and transformed the validation and CRC-VAL-HE-7K test images with the fitted model.
+- Saved per-image feature matrices keyed by `(dataset, id)`, the fitted model, and a parameter record with split sizes, timings, and software versions.
+- Analyzed explained variance, visualized the mean image and leading components, and reconstructed validation images from 8 to 256 components.
+- Benchmarked fit time and peak memory at 32x32 and 64x64 for 16 to 256 components.
+- Ran a preliminary comparison of SVD and handcrafted features and identified position dependence as the main reason pixel SVD underperforms.
+- Wrote the 20 automated unit tests for downsampling, split assignment, training-only fitting, and SVD correctness, and fixed a flaky batch transform test.
+- Wrote the SVD sections of this README, the SVD component README, and the preprocessing README.
+
 ## References
 
 <!-- Include dataset citations and relevant methodological references. -->
+
+### SVD Representation
+
+1. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1214456
+2. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
+3. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
+4. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
+5. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
+6. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
+7. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
+8. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
+9. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
