@@ -6,9 +6,9 @@ import pytest
 from PIL import Image
 from sklearn.decomposition import PCA
 
-from manifest import DEV_DATASET, TEST_DATASET, assign_splits, normalize_path, split_dev_set
-from pixels import downsample
-from svd_model import SvdModel, components_for_variance, fit_on_train_split, fit_svd, to_unit_float
+from svd.manifest import DEV_DATASET, TEST_DATASET, assign_splits, normalize_path, split_dev_set
+from svd.pixels import downsample
+from svd.svd_model import SvdModel, components_for_variance, fit_on_train_split, fit_svd, to_unit_float
 
 
 # ---------- downsampling ----------

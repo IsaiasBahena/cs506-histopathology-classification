@@ -16,7 +16,7 @@ from functools import partial
 import numpy as np
 from PIL import Image
 
-from manifest import DATA_ROOT
+from svd.manifest import DATA_ROOT
 
 
 def downsample(image, size):
