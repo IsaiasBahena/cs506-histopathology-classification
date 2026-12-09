@@ -824,6 +824,8 @@ The plot title shows the method, ARI, NMI, and the percentage of variance explai
 - Silhouette and label agreement do not always agree,  as seen directly with the Local Binary Pattern (LBP) features). Silhouette should not be compared across the two methods because it is computed on different samples.
 - These results are exploratory. Hierarchical clustering uses a 15,000-image subset and may miss rare classes. Both methods were run once with fixed seeds and k = 9, so there are no variance estimates. The findings help inform which feature groups to prioritize in supervised classification.
 
+## Discussion and Key Findings
+
 <!-- Person 2 coordinates after all results are finalized. -->
 
 ### Research Question 1: Classification Performance
@@ -931,6 +933,62 @@ These extensions could help determine whether more specialized representations i
 ## Testing and Reproducibility
 
 ### Automated Unit Tests
+
+#### Image Validation Tests
+
+Automated unit and integration tests were implemented using pytest to verify the correctness and robustness of the image validation pipeline.
+
+The tests use synthetic images, synthetic metadata records, and temporary directories. They do not require downloading either histopathology dataset and do not modify the actual project datasets or validation reports.
+
+The test suite is located at [`image_validation/tests/test_validation.py`](image_validation/tests/test_validation.py).
+
+| Test Category | Number of Tests |
+|---|---:|
+| Issue tracking | 2 |
+| Path resolution | 3 |
+| Metadata completeness | 9 |
+| Duplicate metadata | 4 |
+| Metadata consistency | 7 |
+| Image dimensions | 5 |
+| Image color mode | 5 |
+| File and pixel hashing | 8 |
+| Duplicate detection | 2 |
+| Image readability and integration | 8 |
+| Report generation | 4 |
+| **Total** | **57** |
+
+The tests verify:
+
+- Correct issue tracking and validation summary counts.
+- Resolution of absolute and legacy relative image paths.
+- Detection of missing metadata columns and values.
+- Detection of duplicate metadata paths and dataset-specific image IDs.
+- Detection of invalid tissue labels, dataset names, image paths, and filenames.
+- Validation of image dimensions and color modes, including when corresponding metadata values are missing.
+- Deterministic file-level and pixel-level SHA-256 hashing.
+- Detection of exact file duplicates and pixel-identical images with different file metadata.
+- Handling of missing files, corrupted images, and file-access errors.
+- Complete validation of synthetic images and their associated metadata.
+- Correct generation of JSON summary reports and CSV issue reports.
+
+To execute the image validation test suite, run the following command from the repository root:
+
+```bash
+python -m pytest image_validation/tests -v
+```
+
+All 57 tests passed in 1.62 seconds in the following local environment:
+
+| Component | Version |
+|---|---|
+| Operating system | Windows |
+| Python | 3.11.3 |
+| pytest | 9.0.3 |
+| Tests passed | 57/57 |
+
+These tests verify the expected behavior of the image validation implementation under controlled synthetic scenarios. Full-dataset validation provides additional verification using the actual project datasets.
+
+Additional testing and implementation details are available in the [Image Validation README](image_validation/README.md).
 
 #### Handcrafted Feature Extraction Tests
 
@@ -1138,6 +1196,32 @@ Additional implementation details and reproduction instructions are available in
 
 <!-- Document each team member's actual contributions. -->
 
+### Isaias Bahena - Image Validation and Handcrafted Feature Extraction
+
+**October check-in: image validation** ([`image_validation/`](image_validation/README.md))
+
+- Designed and implemented the image validation pipeline to assess the technical integrity and metadata consistency of both histopathology datasets.
+- Implemented checks for missing and inconsistent metadata, duplicate metadata records, unreadable images, file-access errors, invalid image dimensions, and invalid color modes.
+- Implemented SHA-256 file-level and pixel-level hashing to detect exact file duplicates and pixel-identical images within and across datasets.
+- Executed full-dataset validation on all 107,180 images and generated structured JSON summary and CSV issue reports.
+- Documented the validation methodology, results, data cleaning decisions, and implementation limitations.
+
+**Full project: handcrafted feature extraction** ([`handcrafted_features/`](handcrafted_features/README.md))
+
+- Designed and implemented four handcrafted feature extraction methods: RGB color histograms, Gray-Level Co-occurrence Matrix (GLCM), Local Binary Patterns (LBP), and Gabor texture features.
+- Selected and documented extraction parameters to capture complementary color, spatial texture, local texture, and frequency-dependent image characteristics.
+- Optimized Gabor feature extraction using FFT-based convolution to reduce computational cost.
+- Implemented batch-based feature extraction with checkpointing and recovery support.
+- Extracted all four feature families from the complete collection of 107,180 images, producing 162 numerical features per image.
+- Implemented feature matrix combination and validation procedures to verify numerical validity, histogram normalization, metadata consistency, and feature alignment.
+- Generated the combined feature matrix used in downstream supervised classification and unsupervised clustering experiments.
+- Conducted exploratory feature analysis using class-wise feature distributions, Pearson correlation analysis, and one-way ANOVA.
+- Generated nine exploratory feature visualizations and two analysis CSV files to investigate class-dependent differences, feature redundancy, and individual feature discriminativeness.
+- Updated the feature matrices following changes to the metadata path format and verified that all original numerical feature values were preserved.
+- Implemented 25 automated handcrafted feature tests and 57 automated image validation tests using synthetic images and metadata.
+- Updated the image validation implementation to support absolute and legacy relative metadata paths and repeated full-dataset validation.
+- Wrote the handcrafted feature extraction and image validation component READMEs, including implementation instructions, validation results, testing procedures, limitations, and reproducibility considerations.
+
 ### Nomi Anwar - Image Preprocessing and SVD Representation
 
 **October check-in: image preprocessing** ([`preprocessing/`](preprocessing/README.md))
@@ -1161,6 +1245,24 @@ Additional implementation details and reproduction instructions are available in
 ## References
 
 <!-- Include dataset citations and relevant methodological references. -->
+
+### Image Validation
+
+1. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
+2. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
+3. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+
+### Handcrafted Feature Extraction
+
+1. Swain, M. J., & Ballard, D. H. (1991). Color indexing. *International Journal of Computer Vision, 7*, 11-32. https://doi.org/10.1007/BF00130487
+2. Haralick, R. M., Shanmugam, K., & Dinstein, I. (1973). Textural features for image classification. *IEEE Transactions on Systems, Man, and Cybernetics, SMC-3*(6), 610-621. https://doi.org/10.1109/TSMC.1973.4309314
+3. Ojala, T., Pietikäinen, M., & Mäenpää, T. (2002). Multiresolution gray-scale and rotation invariant texture classification with local binary patterns. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 24*(7), 971-987. https://doi.org/10.1109/TPAMI.2002.1017623
+4. Manjunath, B. S., & Ma, W. Y. (1996). Texture features for browsing and retrieval of image data. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 18*(8), 837-842. https://doi.org/10.1109/34.531803
+5. van der Walt, S., et al. (2014). scikit-image: Image processing in Python. *PeerJ, 2*, e453. https://doi.org/10.7717/peerj.453
+6. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods, 17*, 261-272. https://doi.org/10.1038/s41592-019-0686-2
+7. scikit-image. *Feature extraction documentation*. https://scikit-image.org/docs/stable/api/skimage.feature.html
+8. scikit-image. *Filters documentation*. https://scikit-image.org/docs/stable/api/skimage.filters.html
+9. SciPy. *FFT-based convolution (`scipy.signal.fftconvolve`)*. https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.fftconvolve.html
 
 ### SVD Representation
 
