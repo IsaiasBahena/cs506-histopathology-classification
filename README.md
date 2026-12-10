@@ -660,27 +660,240 @@ SVD captures where texture sits in the patch, while tissue type doesn't depend o
 
 ### Experimental Design
 
+The supervised classification experiments aim to evaluate how different image representations and classical machine learning models perform on nine-class colorectal histopathology tissue classification.
+
+The NCT-CRC-HE-100K development dataset was divided into a stratified 80/20 split:
+
+- Training set: 80,000 images
+- Internal validation set: 20,000 images
+- Independent test set (CRC-VAL-HE-7K): 7,180 images
+
+The same internal training and validation split was used for handcrafted and SVD-based classification to ensure a fair comparison. The independent test set was reserved for final evaluation.
+
 ### Feature Configurations
+
+Different feature configurations were evaluated to compare the predictive contributions of color information, texture information, and SVD-based representations.
+
+| Feature Configuration | Number of Features |
+| --- | ---: |
+| RGB Histogram | 48 |
+| GLCM | 36 |
+| LBP | 54 |
+| Gabor | 24 |
+| RGB + GLCM | 84 |
+| RGB + LBP | 102 |
+| Texture (GLCM + LBP + Gabor) | 114 |
+| All Handcrafted Features | 162 |
+| SVD | 32, 64, 128, 256 |
+
+RGB histograms capture color distributions, while GLCM, LBP, and Gabor features capture complementary texture characteristics. Combining these features provides a more comprehensive representation of tissue patches.
 
 ### Baseline Models
 
+Two baseline models were used to establish reference performance:
+
+- Dummy Classifier: provides a simple majority-class benchmark.
+- Logistic Regression with RGB histograms: provides a color-based classification benchmark.
+
+| Baseline Model | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| Dummy Classifier | 14.32% | 2.78% |
+| Logistic Regression + RGB | 78.56% | 78.15% |
+
+The original project objective was to improve macro F1 by at least five percentage points over the RGB Logistic Regression baseline.
+
 ### Classification Models and Justification
+
+Three classical machine learning models were evaluated:
+
+- **Logistic Regression:** provides a simple and interpretable linear classification model.
+- **Decision Tree:** captures nonlinear relationships and feature interactions through decision rules.
+- **Random Forest:** combines multiple decision trees to improve predictive performance and reduce the risk of overfitting compared with a single decision tree.
+
+Random Forest is particularly suitable for evaluating combinations of color and texture features because it can capture nonlinear interactions between different feature types.
 
 ### Preprocessing and Training Procedure
 
+All handcrafted feature configurations were evaluated using the same stratified training and validation split with random seed 4266457447.
+
+StandardScaler was fitted only on the training data for Logistic Regression. Decision Tree and Random Forest were trained using unscaled features.
+
+The model configurations were:
+
+- Logistic Regression: C = 1, lbfgs solver, maximum 2,000 iterations.
+- Decision Tree: default hyperparameters.
+- Random Forest: 100 trees.
+
+No hyperparameter search was performed. Model and feature configuration selection was based exclusively on internal validation performance.
+
+The handcrafted and SVD feature tables were verified to have matching image IDs, labels, and split memberships.
+
 ### Evaluation Metrics
+
+The models were evaluated using the following metrics:
+
+- **Accuracy:** the proportion of correctly classified images.
+- **Precision:** the proportion of predicted samples of a class that are correctly classified.
+- **Recall:** the proportion of actual samples of a class that are correctly identified.
+- **F1-score:** the harmonic mean of precision and recall.
+- **Macro F1:** the unweighted average F1-score across all nine classes.
+- **Weighted F1:** the average F1-score weighted by class support.
+- **Confusion Matrix:** identifies classification errors between tissue categories.
+
+Macro F1 was used as the primary model selection metric because it assigns equal importance to each tissue class regardless of class frequency.
 
 ### Handcrafted Feature Classification Results
 
+The following results were obtained on the internal validation set.
+
+| Model | Features | Accuracy | Macro F1 |
+| --- | --- | ---: | ---: |
+| Random Forest | All Handcrafted | 96.39% | 96.32% |
+| Logistic Regression | All Handcrafted | 94.78% | 94.70% |
+| Random Forest | RGB | 93.52% | 93.32% |
+| Logistic Regression | RGB + LBP | 92.29% | 92.08% |
+| Logistic Regression | Texture | 90.40% | 90.31% |
+| Logistic Regression | RGB + GLCM | 90.03% | 89.92% |
+| Decision Tree | All Handcrafted | 89.95% | 89.77% |
+| Random Forest | LBP | 88.60% | 88.57% |
+| Random Forest | GLCM | 83.08% | 82.85% |
+| Random Forest | Gabor | 83.09% | 82.75% |
+| Logistic Regression | LBP | 82.51% | 82.24% |
+| Logistic Regression | RGB | 78.56% | 78.15% |
+| Logistic Regression | GLCM | 74.45% | 73.75% |
+| Logistic Regression | Gabor | 65.21% | 64.24% |
+| Dummy Classifier | RGB | 14.32% | 2.78% |
+
+Random Forest with all 162 handcrafted features achieved the highest validation performance, with 96.39% accuracy and 96.32% macro F1.
+
+Compared with the RGB Logistic Regression baseline, macro F1 improved by 18.17 percentage points, exceeding the original five-percentage-point improvement target.
+
+The combined handcrafted representation performed better than individual feature groups, suggesting that color and texture information provide complementary predictive information.
+
 ### SVD Classification Results
+
+Logistic Regression and Random Forest were also evaluated using SVD-based image representations.
+
+| Model | SVD Components | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Random Forest | 32 | 70.78% | 69.75% |
+| Random Forest | 64 | 69.43% | 68.28% |
+| Random Forest | 128 | 67.51% | 66.03% |
+| Random Forest | 256 | 66.85% | 65.04% |
+| Logistic Regression | 32 | 54.16% | 50.17% |
+| Logistic Regression | 64 | 53.93% | 49.79% |
+| Logistic Regression | 128 | 53.69% | 49.82% |
+| Logistic Regression | 256 | 53.21% | 49.69% |
+
+The best SVD-based model was Random Forest with 32 components, achieving 70.78% accuracy and 69.75% macro F1.
+
+Increasing the number of SVD components did not improve classification performance in these experiments. Preserving more image variance does not necessarily preserve more information relevant to tissue classification.
 
 ### Comparison of Image Representations
 
+| Representation | Best Evaluated Model | Macro F1 |
+| --- | --- | ---: |
+| RGB | Random Forest | 93.32% |
+| Texture | Logistic Regression | 90.31% |
+| All Handcrafted | Random Forest | 96.32% |
+| SVD | Random Forest | 69.75% |
+
+![SVD vs Handcrafted Classification](supervised_classification/svd_vs_handcrafted.png)
+
+Handcrafted features consistently outperformed the evaluated SVD representations on the shared internal validation split.
+
+The best handcrafted model exceeded the best SVD model by approximately 26.56 percentage points in macro F1.
+
+One possible explanation is that handcrafted features explicitly summarize color and texture characteristics relevant to tissue morphology, whereas SVD captures pixel-level variation without directly considering class labels.
+
+These results demonstrate the effectiveness of handcrafted features for this dataset, but do not establish that handcrafted representations are universally superior to dimensionality reduction methods.
+
 ### Class-Specific Performance and Error Analysis
+
+The best Random Forest model achieved strong performance across all nine tissue classes on the internal validation set.
+
+| Class | Precision | Recall | F1-score |
+| --- | ---: | ---: | ---: |
+| ADI | 0.9957 | 0.9947 | 0.9952 |
+| BACK | 0.9958 | 1.0000 | 0.9979 |
+| DEB | 0.9698 | 0.9631 | 0.9664 |
+| LYM | 0.9974 | 0.9952 | 0.9963 |
+| MUC | 0.9423 | 0.9539 | 0.9480 |
+| MUS | 0.9596 | 0.9560 | 0.9578 |
+| NORM | 0.9319 | 0.9293 | 0.9306 |
+| STR | 0.9236 | 0.9196 | 0.9216 |
+| TUM | 0.9521 | 0.9574 | 0.9547 |
+
+![Internal Validation Confusion Matrix](supervised_classification/best_confusion_matrix.png)
+
+The most frequent internal validation errors included:
+
+- MUS classified as STR: 92 images.
+- STR classified as MUS: 68 images.
+- TUM classified as NORM: 59 images.
+- NORM classified as TUM: 56 images.
+
+These errors suggest that distinguishing tissue classes with potentially similar morphological and texture characteristics remains challenging.
 
 ### Independent Test Evaluation
 
+After selecting Random Forest with all 162 handcrafted features based on internal validation performance, the model was refitted using all 100,000 images in the NCT-CRC-HE-100K development dataset.
+
+The finalized model was then evaluated on the independent CRC-VAL-HE-7K dataset containing 7,180 images. The independent test data was not used for model selection, training, or hyperparameter tuning.
+
+| Metric | Internal Validation | Independent Test |
+| --- | ---: | ---: |
+| Accuracy | 96.39% | 84.30% |
+| Macro F1 | 96.32% | 81.87% |
+| Weighted F1 | 96.39% | 84.71% |
+
+The independent test results showed a decrease of 12.09 percentage points in accuracy and 14.44 percentage points in macro F1.
+
+#### Independent Test Per-Class Results
+
+| Class | Precision | Recall | F1-score | Support |
+| --- | ---: | ---: | ---: | ---: |
+| ADI | 0.9927 | 0.8161 | 0.8958 | 1338 |
+| BACK | 0.9713 | 1.0000 | 0.9855 | 847 |
+| DEB | 0.8165 | 0.9322 | 0.8705 | 339 |
+| LYM | 0.9072 | 0.9558 | 0.9309 | 634 |
+| MUC | 0.8765 | 0.8367 | 0.8562 | 1035 |
+| MUS | 0.6123 | 0.7044 | 0.6551 | 592 |
+| NORM | 0.8482 | 0.7314 | 0.7855 | 741 |
+| STR | 0.4394 | 0.5772 | 0.4990 | 421 |
+| TUM | 0.8700 | 0.9116 | 0.8903 | 1233 |
+
+![Independent Test Confusion Matrix](supervised_classification/independent_test_results/confusion_matrix.png)
+
+BACK and LYM achieved the highest independent test F1-scores, while STR and MUS achieved the lowest.
+
+The most frequent independent test classification errors included:
+
+- MUS classified as STR: 153 images.
+- ADI classified as MUS: 148 images.
+- MUC classified as STR: 133 images.
+- NORM classified as TUM: 94 images.
+- STR classified as MUS: 86 images.
+
+The performance decrease indicates that strong internal validation results do not necessarily translate into equally strong performance on an independent dataset.
+
+Potential differences in staining, image characteristics, and class distributions may contribute to this generalization gap, although further investigation is needed.
+
+Detailed results are available in [RESULTS.md](supervised_classification/RESULTS.md).
+
 ### Supervised Classification Summary
+
+The supervised classification experiments demonstrated that combining handcrafted color and texture features substantially improved tissue classification performance.
+
+Random Forest with all 162 handcrafted features was the best-performing model, achieving 96.39% accuracy and 96.32% macro F1 on the internal validation set. The macro F1 improvement of 18.17 percentage points over the RGB Logistic Regression baseline exceeded the original project objective.
+
+Handcrafted features outperformed the evaluated SVD-based representations, highlighting the usefulness of explicit color and texture descriptors for this classification task.
+
+On the independent test dataset, the finalized Random Forest model achieved 84.30% accuracy, 81.87% macro F1, and 84.71% weighted F1.
+
+Although the independent test results demonstrate the model's ability to generalize to unseen images, the performance decrease and class-specific errors highlight remaining limitations, particularly for muscle and cancer-associated stroma classification.
+
+These findings support the effectiveness of classical machine learning with handcrafted features for histopathology tissue-patch classification, while emphasizing the importance of independent evaluation.
 
 ## Unsupervised Clustering
 
@@ -824,6 +1037,8 @@ The plot title shows the method, ARI, NMI, and the percentage of variance explai
 - Silhouette and label agreement do not always agree,  as seen directly with the Local Binary Pattern (LBP) features). Silhouette should not be compared across the two methods because it is computed on different samples.
 - These results are exploratory. Hierarchical clustering uses a 15,000-image subset and may miss rare classes. Both methods were run once with fixed seeds and k = 9, so there are no variance estimates. The findings help inform which feature groups to prioritize in supervised classification.
 
+## Discussion and Key Findings
+
 <!-- Person 2 coordinates after all results are finalized. -->
 
 ### Research Question 1: Classification Performance
@@ -860,7 +1075,48 @@ Although handcrafted features provide interpretable and computationally manageab
 
 ### SVD Representation Limitations
 
+The SVD representation is fast to compute and requires no feature design, but it has several limitations that explain its weaker classification performance.
+
+**Dependence on pixel position.** Each SVD feature is a weighted sum of pixels at fixed locations.
+The same tissue structure shifted, rotated, or flipped within a patch produces different features, even though the tissue class is unchanged.
+Because tissue structures can appear anywhere in a patch, most leading components are smooth wave patterns rather than tissue-specific shapes.
+This is the main reason SVD reaches only about 0.50 macro F1 with Logistic Regression, compared with 0.78 for the RGB histogram baseline.
+
+**Variance is not class separation.** SVD is unsupervised and keeps the directions of largest pixel variance, regardless of whether they distinguish tissue classes.
+Component 1 alone explains 48.0% of the variance but mostly measures overall brightness and stain intensity.
+Adding components beyond k = 16 increases explained variance without improving Logistic Regression macro F1, and Random Forest performance decreases from 0.698 at k = 32 to 0.650 at k = 256.
+
+**Information loss from downsampling.** At 32x32, each pixel averages a 7x7 block of the original image.
+Nuclei shrink to one or two pixels and fine texture becomes speckle, so cell-level detail that distinguishes classes such as STR and NORM is largely lost before the SVD is applied.
+SVD performs worst on STR (0.15 F1) and NORM (0.18 F1) in the preliminary Logistic Regression comparison.
+
+**Linear representation.** SVD only captures linear structure in the pixel matrix.
+The gap between Logistic Regression (about 0.50) and Random Forest (0.698) suggests that class information in the SVD features is nonlinear, which a linear projection cannot make easier to separate.
+
+**Sensitivity to staining variation.** Several leading components (1, 2, and 10) are uniform brightness and color shifts.
+The representation therefore depends directly on stain intensity and color, and no stain normalization is applied.
+The SVD is fitted on NCT-CRC-HE-100K, so stain differences in the independently collected CRC-VAL-HE-7K test set may shift the features.
+
+**Limited retained variance.** Only the first 256 components were computed, capturing 84.8% of the variance at 32x32.
+An exact eigendecomposition shows that 90% of the variance requires 421 components and 95% requires 683.
+
+**Memory constraints at higher resolution.** Memory, not fit time, limits the resolution.
+At 64x64 the benchmark process peaked at 7.2 GB of RAM, and a float32 matrix of the 100,000 NCT-CRC-HE-100K images at the original 224x224 resolution would need about 60 GB.
+64x64 features were benchmarked but not evaluated in classification.
+
+**Single configuration.** Results are based on one fitted SVD (seed 506) and one train/validation split.
+No data augmentation, whitening, or alternative downsampling method was evaluated.
+
 ### Classification Limitations
+
+Although Random Forest with all handcrafted features achieved strong internal validation performance, several limitations remain:
+
+- **Generalization gap:** Accuracy decreased from 96.39% on internal validation to 84.30% on the independent test set. Differences in staining, image characteristics, and tissue distributions may contribute to this gap.
+- **Class-specific errors:** Muscle (MUS) and cancer-associated stroma (STR) achieved relatively low independent test F1-scores of 65.51% and 49.90%, respectively. This suggests limitations in distinguishing these tissue types using handcrafted features.
+- **Feature limitations:** Handcrafted features summarize color and texture information but may not fully capture complex tissue morphology and spatial relationships.
+- **Model selection:** Only a limited number of classical machine learning models and configurations were evaluated. More extensive hyperparameter tuning may improve performance.
+- **Clinical applicability:** The experiments were conducted at the tissue-patch level rather than the patient level. The results should not be interpreted as evidence of clinical diagnostic performance.
+- The internal validation split was performed at the image level, and patient-level or slide-level independence was not established.
 
 ### Clustering Limitations
 
@@ -899,6 +1155,62 @@ These extensions could help determine whether more specialized representations i
 ## Testing and Reproducibility
 
 ### Automated Unit Tests
+
+#### Image Validation Tests
+
+Automated unit and integration tests were implemented using pytest to verify the correctness and robustness of the image validation pipeline.
+
+The tests use synthetic images, synthetic metadata records, and temporary directories. They do not require downloading either histopathology dataset and do not modify the actual project datasets or validation reports.
+
+The test suite is located at [`image_validation/tests/test_validation.py`](image_validation/tests/test_validation.py).
+
+| Test Category | Number of Tests |
+|---|---:|
+| Issue tracking | 2 |
+| Path resolution | 3 |
+| Metadata completeness | 9 |
+| Duplicate metadata | 4 |
+| Metadata consistency | 7 |
+| Image dimensions | 5 |
+| Image color mode | 5 |
+| File and pixel hashing | 8 |
+| Duplicate detection | 2 |
+| Image readability and integration | 8 |
+| Report generation | 4 |
+| **Total** | **57** |
+
+The tests verify:
+
+- Correct issue tracking and validation summary counts.
+- Resolution of absolute and legacy relative image paths.
+- Detection of missing metadata columns and values.
+- Detection of duplicate metadata paths and dataset-specific image IDs.
+- Detection of invalid tissue labels, dataset names, image paths, and filenames.
+- Validation of image dimensions and color modes, including when corresponding metadata values are missing.
+- Deterministic file-level and pixel-level SHA-256 hashing.
+- Detection of exact file duplicates and pixel-identical images with different file metadata.
+- Handling of missing files, corrupted images, and file-access errors.
+- Complete validation of synthetic images and their associated metadata.
+- Correct generation of JSON summary reports and CSV issue reports.
+
+To execute the image validation test suite, run the following command from the repository root:
+
+```bash
+python -m pytest image_validation/tests -v
+```
+
+All 57 tests passed in 1.62 seconds in the following local environment:
+
+| Component | Version |
+|---|---|
+| Operating system | Windows |
+| Python | 3.11.3 |
+| pytest | 9.0.3 |
+| Tests passed | 57/57 |
+
+These tests verify the expected behavior of the image validation implementation under controlled synthetic scenarios. Full-dataset validation provides additional verification using the actual project datasets.
+
+Additional testing and implementation details are available in the [Image Validation README](image_validation/README.md).
 
 #### Handcrafted Feature Extraction Tests
 
@@ -947,7 +1259,57 @@ All 25 tests passed in 6.40 seconds in the following local environment:
 
 These tests verify individual feature extraction functions independently of the full dataset pipeline.
 
-<!-- Person 3: Add SVD automated testing methodology and results. --> <!-- Other members: Add additional automated tests as applicable. -->
+#### SVD Representation Tests
+
+Automated unit tests were implemented using pytest to verify the downsampling, split assignment, and SVD fitting steps of the pixel-based representation.
+
+The tests use synthetic images and pixel matrices and do not require downloading either histopathology dataset.
+
+The test suite is located at [`svd/tests/test_svd.py`](svd/tests/test_svd.py).
+
+| Test Category | Number of Tests |
+|---|---:|
+| Downsampling and flattening | 4 |
+| Path normalization and split assignment | 6 |
+| Training-only SVD fitting | 2 |
+| SVD model correctness | 8 |
+| **Total** | **20** |
+
+The tests verify:
+
+- Expected downsampled shapes and flattened vector lengths (3,072 at 32x32 and 12,288 at 64x64).
+- Box averaging, so each output pixel is the mean of its block of original pixels.
+- Conversion of non-RGB images to three channels.
+- Normalization of Windows and relative paths, so feature matrices written on different operating systems can be joined.
+- Assignment of every image to exactly one of `train`, `val`, or `test`, with CRC-VAL-HE-7K images only in `test`.
+- Stratification of the train/validation split by tissue class.
+- Rejection of overlapping splits, missing development images, and test images placed in `train`.
+- That the SVD is fitted on `train` rows only: replacing every `val` and `test` pixel leaves the fitted model unchanged.
+- Agreement of the projected features and explained variance with an exact scikit-learn PCA.
+- Identical results when transforming in batches.
+- Exact reconstruction when all components are kept.
+- Sorted and bounded explained variance ratios.
+- Rejection of invalid component counts.
+- Saving and loading the fitted model without changing its output.
+
+To execute the SVD test suite, run the following command from the repository root:
+
+```bash
+python -m pytest svd -v
+```
+
+All 20 tests passed in 2.14 seconds in the following local environment:
+
+| Component | Version |
+|---|---|
+| Operating system | Linux (WSL2) |
+| Python | 3.12.9 |
+| pytest | 9.2.0 |
+| Tests passed | 20/20 |
+
+These tests verify the SVD pipeline independently of the full dataset, including the guarantee that no validation or test image influences the fitted transformation.
+
+<!-- Other members: Add additional automated tests as applicable. -->
 
 **Unsupervised Learning Tests**
 
@@ -1056,8 +1418,110 @@ Additional implementation details and reproduction instructions are available in
 
 <!-- Document each team member's actual contributions. -->
 
-**Alexander McBrier:** Responsible for conducting unsupervised clustering on the `NCT-CRC-HE-100K` training dataset, including K-means++ and Agglomerative (Ward's distance) clustering. Generated evaluation metrics (ARI, NMI, Silhouette), composition tables, and PCA visualizations as an exploratory step to see which feature subsets best seperated tissue types and created meaningful clusters, informing supervised learning.
+### Isaias Bahena - Image Validation and Handcrafted Feature Extraction
+
+**October check-in: image validation** ([`image_validation/`](image_validation/README.md))
+
+- Designed and implemented the image validation pipeline to assess the technical integrity and metadata consistency of both histopathology datasets.
+- Implemented checks for missing and inconsistent metadata, duplicate metadata records, unreadable images, file-access errors, invalid image dimensions, and invalid color modes.
+- Implemented SHA-256 file-level and pixel-level hashing to detect exact file duplicates and pixel-identical images within and across datasets.
+- Executed full-dataset validation on all 107,180 images and generated structured JSON summary and CSV issue reports.
+- Documented the validation methodology, results, data cleaning decisions, and implementation limitations.
+
+**Full project: handcrafted feature extraction** ([`handcrafted_features/`](handcrafted_features/README.md))
+
+- Designed and implemented four handcrafted feature extraction methods: RGB color histograms, Gray-Level Co-occurrence Matrix (GLCM), Local Binary Patterns (LBP), and Gabor texture features.
+- Selected and documented extraction parameters to capture complementary color, spatial texture, local texture, and frequency-dependent image characteristics.
+- Optimized Gabor feature extraction using FFT-based convolution to reduce computational cost.
+- Implemented batch-based feature extraction with checkpointing and recovery support.
+- Extracted all four feature families from the complete collection of 107,180 images, producing 162 numerical features per image.
+- Implemented feature matrix combination and validation procedures to verify numerical validity, histogram normalization, metadata consistency, and feature alignment.
+- Generated the combined feature matrix used in downstream supervised classification and unsupervised clustering experiments.
+- Conducted exploratory feature analysis using class-wise feature distributions, Pearson correlation analysis, and one-way ANOVA.
+- Generated nine exploratory feature visualizations and two analysis CSV files to investigate class-dependent differences, feature redundancy, and individual feature discriminativeness.
+- Updated the feature matrices following changes to the metadata path format and verified that all original numerical feature values were preserved.
+- Implemented 25 automated handcrafted feature tests and 57 automated image validation tests using synthetic images and metadata.
+- Updated the image validation implementation to support absolute and legacy relative metadata paths and repeated full-dataset validation.
+- Wrote the handcrafted feature extraction and image validation component READMEs, including implementation instructions, validation results, testing procedures, limitations, and reproducibility considerations.
+
+### Nomi Anwar - Image Preprocessing and SVD Representation
+
+**October check-in: image preprocessing** ([`preprocessing/`](preprocessing/README.md))
+
+- Implemented the downsampling pipeline that converts 224x224 images to 64x64 and 32x32 RGB with box averaging and flattens them into pixel vectors.
+- Verified the expected vector lengths (3,072 and 12,288 features).
+- Produced the side-by-side comparison of original and downsampled images across all nine tissue classes.
+- Measured array shapes, feature dimensions, and memory needs for each resolution, motivating 32x32 as the default SVD input.
+
+**Full project: SVD-based feature representation** ([`svd/`](svd/README.md))
+
+- Implemented the randomized SVD pipeline: downsampling, flattening, scaling, mean-centering, and projection onto the top 256 components.
+- Fitted the SVD on the 80,000 training images only and transformed the validation and CRC-VAL-HE-7K test images with the fitted model.
+- Saved per-image feature matrices keyed by `(dataset, id)`, the fitted model, and a parameter record with split sizes, timings, and software versions.
+- Analyzed explained variance, visualized the mean image and leading components, and reconstructed validation images from 8 to 256 components.
+- Benchmarked fit time and peak memory at 32x32 and 64x64 for 16 to 256 components.
+- Ran a preliminary comparison of SVD and handcrafted features and identified position dependence as the main reason pixel SVD underperforms.
+- Wrote the 20 automated unit tests for downsampling, split assignment, training-only fitting, and SVD correctness, and fixed a flaky batch transform test.
+- Wrote the SVD sections of this README, the SVD component README, and the preprocessing README.
+
+
+### Jiaheng Zhao - Supervised Classification
+
+**October check-in: exploratory data analysis**
+
+- Analyzed image brightness variability and RGB color distributions.
+- Generated exploratory visualizations for tissue image characteristics.
+
+**Full project: supervised classification** ([`supervised_classification/`](supervised_classification/))
+
+- Implemented baseline and supervised classification models.
+- Evaluated handcrafted and SVD-based feature representations.
+- Compared Logistic Regression, Decision Tree, and Random Forest performance.
+- Selected the best-performing model using internal validation results.
+- Refitted Random Forest with all 162 handcrafted features on the full development dataset.
+- Conducted independent test evaluation on 7,180 images.
+- Generated classification metrics and confusion matrices.
+- Documented supervised classification results, error analysis, and limitations.
 
 ## References
 
 <!-- Include dataset citations and relevant methodological references. -->
+
+### Image Validation
+
+1. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
+2. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
+3. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+
+### Handcrafted Feature Extraction
+
+1. Swain, M. J., & Ballard, D. H. (1991). Color indexing. *International Journal of Computer Vision, 7*, 11-32. https://doi.org/10.1007/BF00130487
+2. Haralick, R. M., Shanmugam, K., & Dinstein, I. (1973). Textural features for image classification. *IEEE Transactions on Systems, Man, and Cybernetics, SMC-3*(6), 610-621. https://doi.org/10.1109/TSMC.1973.4309314
+3. Ojala, T., Pietikäinen, M., & Mäenpää, T. (2002). Multiresolution gray-scale and rotation invariant texture classification with local binary patterns. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 24*(7), 971-987. https://doi.org/10.1109/TPAMI.2002.1017623
+4. Manjunath, B. S., & Ma, W. Y. (1996). Texture features for browsing and retrieval of image data. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 18*(8), 837-842. https://doi.org/10.1109/34.531803
+5. van der Walt, S., et al. (2014). scikit-image: Image processing in Python. *PeerJ, 2*, e453. https://doi.org/10.7717/peerj.453
+6. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods, 17*, 261-272. https://doi.org/10.1038/s41592-019-0686-2
+7. scikit-image. *Feature extraction documentation*. https://scikit-image.org/docs/stable/api/skimage.feature.html
+8. scikit-image. *Filters documentation*. https://scikit-image.org/docs/stable/api/skimage.filters.html
+9. SciPy. *FFT-based convolution (`scipy.signal.fftconvolve`)*. https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.fftconvolve.html
+
+### SVD Representation
+
+1. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1214456
+2. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
+3. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
+4. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
+5. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
+6. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
+7. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
+8. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
+9. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
+
+
+### Supervised Classification
+
+1. Breiman, L. (2001). Random forests. *Machine Learning, 45*, 5-32. https://doi.org/10.1023/A:1010933404324
+2. scikit-learn. *RandomForestClassifier documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+3. scikit-learn. *LogisticRegression documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html
+4. scikit-learn. *DecisionTreeClassifier documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
+5. scikit-learn. *Classification metrics*. https://scikit-learn.org/stable/modules/model_evaluation.html

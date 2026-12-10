@@ -55,3 +55,91 @@ RGB + Logistic Regression baseline macro F1: 0.7815. Improvement: 18.17 percenta
 - No patient/slide-level independence is established by the internal split. Do not describe these internal results as final generalization performance.
 - Validation was used to compare and select models. Freeze settings before the one-time independent test.
 - STR is cancer-associated stroma, not a malignant-cell label. This is not patient-level cancer diagnosis.
+
+## Independent Test Evaluation
+
+The best-performing model from internal validation, Random Forest
+with all 162 handcrafted features, was refitted on the full
+NCT-CRC-HE-100K development dataset and evaluated on the independent
+CRC-VAL-HE-7K dataset.
+
+### Experimental Setup
+
+- Model: Random Forest
+- Number of trees: 100
+- Random seed: 4266457447
+- Number of features: 162
+- Development samples: 100,000
+- Independent test samples: 7,180
+- Number of classes: 9
+
+The model configuration was selected using internal validation
+results only. The independent test dataset was not used for
+model selection, training, or hyperparameter tuning.
+
+### Overall Results
+
+| Metric | Internal Validation | Independent Test |
+| --- | ---: | ---: |
+| Accuracy | 96.39% | 84.30% |
+| Macro F1 | 96.32% | 81.87% |
+| Weighted F1 | 96.39% | 84.71% |
+
+### Per-class Results
+
+| Class | Precision | Recall | F1-score | Support |
+| --- | ---: | ---: | ---: | ---: |
+| ADI | 0.9927 | 0.8161 | 0.8958 | 1338 |
+| BACK | 0.9713 | 1.0000 | 0.9855 | 847 |
+| DEB | 0.8165 | 0.9322 | 0.8705 | 339 |
+| LYM | 0.9072 | 0.9558 | 0.9309 | 634 |
+| MUC | 0.8765 | 0.8367 | 0.8562 | 1035 |
+| MUS | 0.6123 | 0.7044 | 0.6551 | 592 |
+| NORM | 0.8482 | 0.7314 | 0.7855 | 741 |
+| STR | 0.4394 | 0.5772 | 0.4990 | 421 |
+| TUM | 0.8700 | 0.9116 | 0.8903 | 1233 |
+
+### Independent Test Confusion Matrix
+
+![Independent Test Confusion Matrix](independent_test_results/confusion_matrix.png)
+
+### Most Frequent Classification Errors
+
+- MUS → STR: 153 images
+- ADI → MUS: 148 images
+- MUC → STR: 133 images
+- NORM → TUM: 94 images
+- STR → MUS: 86 images
+
+### Discussion
+
+The Random Forest model achieved 84.30% accuracy, 81.87% macro F1,
+and 84.71% weighted F1 on the independent test dataset.
+
+Compared with internal validation, accuracy decreased by
+12.09 percentage points and macro F1 decreased by
+14.44 percentage points. This suggests that the model's
+generalization performance is lower on the independent dataset.
+
+BACK and LYM achieved the highest F1-scores, while STR and MUS
+showed the lowest performance. The frequent confusion between
+STR and MUS suggests that the handcrafted features have
+limitations in distinguishing these tissue types.
+
+Potential differences in image characteristics, staining,
+and class distributions may contribute to the performance gap,
+although these explanations require further investigation.
+
+These results represent tissue-patch classification performance
+rather than patient-level cancer diagnosis.
+
+### Reproducibility
+
+Run the following command from the repository root:
+
+```bash
+python supervised_classification/independent_test.py
+```
+
+All independent test metrics, predictions, and confusion
+matrices are saved in `independent_test_results/`.
