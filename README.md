@@ -1483,6 +1483,25 @@ Additional implementation details and reproduction instructions are available in
 - Generated classification metrics and confusion matrices.
 - Documented supervised classification results, error analysis, and limitations.
 
+### Alexander McBrier - Unsupervised Clustering
+
+**October check-in: Visual Exploration** ([`visual_exploration/`](visual_exploration/))
+
+- Created a tissue montage visualization to examine image characteristics
+- Similar to Jiaheng Zhao, analyzed image brightness and RGB color distributions across tissue classes.
+
+**Full project: Unsupervised Clustering** ([`unsupervised_clustering/`](unsupervised_clustering/))
+
+- Compared K-Means++ and agglomerative (hierarchical) clustering with Ward's distance on seven feature subsets.
+- Tested feature configurations: RGB, GLCM, LBP, Gabor, RGB+GLCM, Texture, and All Features.
+- Evaluated clustering quality using ARI, NMI, and Silhouette scores on 9 clusters matching tissue classes.
+- Created cluster composition tables (counts and percentages) for each method and feature set.
+- Produced PCA visualizations comparing known tissue labels against cluster assignments.
+- Generated line graphs showing ARI, NMI, and Silhouette scores across all feature sets for both methods.
+- Discovered that All Features achieved best alignment with tissue labels.
+- Wrote tests to validate generated clustering results and CSVs.
+- Documented clustering results, limitations, and alignment with supervised learning findings.
+
 ## References
 
 <!-- Include dataset citations and relevant methodological references. -->
@@ -1525,3 +1544,10 @@ Additional implementation details and reproduction instructions are available in
 3. scikit-learn. *LogisticRegression documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html
 4. scikit-learn. *DecisionTreeClassifier documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
 5. scikit-learn. *Classification metrics*. https://scikit-learn.org/stable/modules/model_evaluation.html
+
+### Unsupervised Clustering
+
+1. scikit-learn. *KMeans documentation.* https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html
+2. scikit-learn. *AgglomerativeClustering documentation.* https://scikit-learn.org/stable/modules/generated/sklearn.cluster.AgglomerativeClustering.html
+3. scikit-learn. *PCA documentation.* https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html
+4. scikit-learn. *silhouette_score documentation.* https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html
