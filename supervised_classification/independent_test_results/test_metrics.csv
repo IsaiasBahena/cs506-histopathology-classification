@@ -1,0 +1,2 @@
+model,dataset,n_features,train_samples,test_samples,accuracy,macro_f1,weighted_f1
+Random Forest,CRC-VAL-HE-7K,162,100000,7180,0.8430362116991643,0.818749892235418,0.8471305019733022

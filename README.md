@@ -660,27 +660,240 @@ SVD captures where texture sits in the patch, while tissue type doesn't depend o
 
 ### Experimental Design
 
+The supervised classification experiments aim to evaluate how different image representations and classical machine learning models perform on nine-class colorectal histopathology tissue classification.
+
+The NCT-CRC-HE-100K development dataset was divided into a stratified 80/20 split:
+
+- Training set: 80,000 images
+- Internal validation set: 20,000 images
+- Independent test set (CRC-VAL-HE-7K): 7,180 images
+
+The same internal training and validation split was used for handcrafted and SVD-based classification to ensure a fair comparison. The independent test set was reserved for final evaluation.
+
 ### Feature Configurations
+
+Different feature configurations were evaluated to compare the predictive contributions of color information, texture information, and SVD-based representations.
+
+| Feature Configuration | Number of Features |
+| --- | ---: |
+| RGB Histogram | 48 |
+| GLCM | 36 |
+| LBP | 54 |
+| Gabor | 24 |
+| RGB + GLCM | 84 |
+| RGB + LBP | 102 |
+| Texture (GLCM + LBP + Gabor) | 114 |
+| All Handcrafted Features | 162 |
+| SVD | 32, 64, 128, 256 |
+
+RGB histograms capture color distributions, while GLCM, LBP, and Gabor features capture complementary texture characteristics. Combining these features provides a more comprehensive representation of tissue patches.
 
 ### Baseline Models
 
+Two baseline models were used to establish reference performance:
+
+- Dummy Classifier: provides a simple majority-class benchmark.
+- Logistic Regression with RGB histograms: provides a color-based classification benchmark.
+
+| Baseline Model | Accuracy | Macro F1 |
+| --- | ---: | ---: |
+| Dummy Classifier | 14.32% | 2.78% |
+| Logistic Regression + RGB | 78.56% | 78.15% |
+
+The original project objective was to improve macro F1 by at least five percentage points over the RGB Logistic Regression baseline.
+
 ### Classification Models and Justification
+
+Three classical machine learning models were evaluated:
+
+- **Logistic Regression:** provides a simple and interpretable linear classification model.
+- **Decision Tree:** captures nonlinear relationships and feature interactions through decision rules.
+- **Random Forest:** combines multiple decision trees to improve predictive performance and reduce the risk of overfitting compared with a single decision tree.
+
+Random Forest is particularly suitable for evaluating combinations of color and texture features because it can capture nonlinear interactions between different feature types.
 
 ### Preprocessing and Training Procedure
 
+All handcrafted feature configurations were evaluated using the same stratified training and validation split with random seed 4266457447.
+
+StandardScaler was fitted only on the training data for Logistic Regression. Decision Tree and Random Forest were trained using unscaled features.
+
+The model configurations were:
+
+- Logistic Regression: C = 1, lbfgs solver, maximum 2,000 iterations.
+- Decision Tree: default hyperparameters.
+- Random Forest: 100 trees.
+
+No hyperparameter search was performed. Model and feature configuration selection was based exclusively on internal validation performance.
+
+The handcrafted and SVD feature tables were verified to have matching image IDs, labels, and split memberships.
+
 ### Evaluation Metrics
+
+The models were evaluated using the following metrics:
+
+- **Accuracy:** the proportion of correctly classified images.
+- **Precision:** the proportion of predicted samples of a class that are correctly classified.
+- **Recall:** the proportion of actual samples of a class that are correctly identified.
+- **F1-score:** the harmonic mean of precision and recall.
+- **Macro F1:** the unweighted average F1-score across all nine classes.
+- **Weighted F1:** the average F1-score weighted by class support.
+- **Confusion Matrix:** identifies classification errors between tissue categories.
+
+Macro F1 was used as the primary model selection metric because it assigns equal importance to each tissue class regardless of class frequency.
 
 ### Handcrafted Feature Classification Results
 
+The following results were obtained on the internal validation set.
+
+| Model | Features | Accuracy | Macro F1 |
+| --- | --- | ---: | ---: |
+| Random Forest | All Handcrafted | 96.39% | 96.32% |
+| Logistic Regression | All Handcrafted | 94.78% | 94.70% |
+| Random Forest | RGB | 93.52% | 93.32% |
+| Logistic Regression | RGB + LBP | 92.29% | 92.08% |
+| Logistic Regression | Texture | 90.40% | 90.31% |
+| Logistic Regression | RGB + GLCM | 90.03% | 89.92% |
+| Decision Tree | All Handcrafted | 89.95% | 89.77% |
+| Random Forest | LBP | 88.60% | 88.57% |
+| Random Forest | GLCM | 83.08% | 82.85% |
+| Random Forest | Gabor | 83.09% | 82.75% |
+| Logistic Regression | LBP | 82.51% | 82.24% |
+| Logistic Regression | RGB | 78.56% | 78.15% |
+| Logistic Regression | GLCM | 74.45% | 73.75% |
+| Logistic Regression | Gabor | 65.21% | 64.24% |
+| Dummy Classifier | RGB | 14.32% | 2.78% |
+
+Random Forest with all 162 handcrafted features achieved the highest validation performance, with 96.39% accuracy and 96.32% macro F1.
+
+Compared with the RGB Logistic Regression baseline, macro F1 improved by 18.17 percentage points, exceeding the original five-percentage-point improvement target.
+
+The combined handcrafted representation performed better than individual feature groups, suggesting that color and texture information provide complementary predictive information.
+
 ### SVD Classification Results
+
+Logistic Regression and Random Forest were also evaluated using SVD-based image representations.
+
+| Model | SVD Components | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Random Forest | 32 | 70.78% | 69.75% |
+| Random Forest | 64 | 69.43% | 68.28% |
+| Random Forest | 128 | 67.51% | 66.03% |
+| Random Forest | 256 | 66.85% | 65.04% |
+| Logistic Regression | 32 | 54.16% | 50.17% |
+| Logistic Regression | 64 | 53.93% | 49.79% |
+| Logistic Regression | 128 | 53.69% | 49.82% |
+| Logistic Regression | 256 | 53.21% | 49.69% |
+
+The best SVD-based model was Random Forest with 32 components, achieving 70.78% accuracy and 69.75% macro F1.
+
+Increasing the number of SVD components did not improve classification performance in these experiments. Preserving more image variance does not necessarily preserve more information relevant to tissue classification.
 
 ### Comparison of Image Representations
 
+| Representation | Best Evaluated Model | Macro F1 |
+| --- | --- | ---: |
+| RGB | Random Forest | 93.32% |
+| Texture | Logistic Regression | 90.31% |
+| All Handcrafted | Random Forest | 96.32% |
+| SVD | Random Forest | 69.75% |
+
+![SVD vs Handcrafted Classification](supervised_classification/svd_vs_handcrafted.png)
+
+Handcrafted features consistently outperformed the evaluated SVD representations on the shared internal validation split.
+
+The best handcrafted model exceeded the best SVD model by approximately 26.56 percentage points in macro F1.
+
+One possible explanation is that handcrafted features explicitly summarize color and texture characteristics relevant to tissue morphology, whereas SVD captures pixel-level variation without directly considering class labels.
+
+These results demonstrate the effectiveness of handcrafted features for this dataset, but do not establish that handcrafted representations are universally superior to dimensionality reduction methods.
+
 ### Class-Specific Performance and Error Analysis
+
+The best Random Forest model achieved strong performance across all nine tissue classes on the internal validation set.
+
+| Class | Precision | Recall | F1-score |
+| --- | ---: | ---: | ---: |
+| ADI | 0.9957 | 0.9947 | 0.9952 |
+| BACK | 0.9958 | 1.0000 | 0.9979 |
+| DEB | 0.9698 | 0.9631 | 0.9664 |
+| LYM | 0.9974 | 0.9952 | 0.9963 |
+| MUC | 0.9423 | 0.9539 | 0.9480 |
+| MUS | 0.9596 | 0.9560 | 0.9578 |
+| NORM | 0.9319 | 0.9293 | 0.9306 |
+| STR | 0.9236 | 0.9196 | 0.9216 |
+| TUM | 0.9521 | 0.9574 | 0.9547 |
+
+![Internal Validation Confusion Matrix](supervised_classification/best_confusion_matrix.png)
+
+The most frequent internal validation errors included:
+
+- MUS classified as STR: 92 images.
+- STR classified as MUS: 68 images.
+- TUM classified as NORM: 59 images.
+- NORM classified as TUM: 56 images.
+
+These errors suggest that distinguishing tissue classes with potentially similar morphological and texture characteristics remains challenging.
 
 ### Independent Test Evaluation
 
+After selecting Random Forest with all 162 handcrafted features based on internal validation performance, the model was refitted using all 100,000 images in the NCT-CRC-HE-100K development dataset.
+
+The finalized model was then evaluated on the independent CRC-VAL-HE-7K dataset containing 7,180 images. The independent test data was not used for model selection, training, or hyperparameter tuning.
+
+| Metric | Internal Validation | Independent Test |
+| --- | ---: | ---: |
+| Accuracy | 96.39% | 84.30% |
+| Macro F1 | 96.32% | 81.87% |
+| Weighted F1 | 96.39% | 84.71% |
+
+The independent test results showed a decrease of 12.09 percentage points in accuracy and 14.44 percentage points in macro F1.
+
+#### Independent Test Per-Class Results
+
+| Class | Precision | Recall | F1-score | Support |
+| --- | ---: | ---: | ---: | ---: |
+| ADI | 0.9927 | 0.8161 | 0.8958 | 1338 |
+| BACK | 0.9713 | 1.0000 | 0.9855 | 847 |
+| DEB | 0.8165 | 0.9322 | 0.8705 | 339 |
+| LYM | 0.9072 | 0.9558 | 0.9309 | 634 |
+| MUC | 0.8765 | 0.8367 | 0.8562 | 1035 |
+| MUS | 0.6123 | 0.7044 | 0.6551 | 592 |
+| NORM | 0.8482 | 0.7314 | 0.7855 | 741 |
+| STR | 0.4394 | 0.5772 | 0.4990 | 421 |
+| TUM | 0.8700 | 0.9116 | 0.8903 | 1233 |
+
+![Independent Test Confusion Matrix](supervised_classification/independent_test_results/confusion_matrix.png)
+
+BACK and LYM achieved the highest independent test F1-scores, while STR and MUS achieved the lowest.
+
+The most frequent independent test classification errors included:
+
+- MUS classified as STR: 153 images.
+- ADI classified as MUS: 148 images.
+- MUC classified as STR: 133 images.
+- NORM classified as TUM: 94 images.
+- STR classified as MUS: 86 images.
+
+The performance decrease indicates that strong internal validation results do not necessarily translate into equally strong performance on an independent dataset.
+
+Potential differences in staining, image characteristics, and class distributions may contribute to this generalization gap, although further investigation is needed.
+
+Detailed results are available in [RESULTS.md](supervised_classification/RESULTS.md).
+
 ### Supervised Classification Summary
+
+The supervised classification experiments demonstrated that combining handcrafted color and texture features substantially improved tissue classification performance.
+
+Random Forest with all 162 handcrafted features was the best-performing model, achieving 96.39% accuracy and 96.32% macro F1 on the internal validation set. The macro F1 improvement of 18.17 percentage points over the RGB Logistic Regression baseline exceeded the original project objective.
+
+Handcrafted features outperformed the evaluated SVD-based representations, highlighting the usefulness of explicit color and texture descriptors for this classification task.
+
+On the independent test dataset, the finalized Random Forest model achieved 84.30% accuracy, 81.87% macro F1, and 84.71% weighted F1.
+
+Although the independent test results demonstrate the model's ability to generalize to unseen images, the performance decrease and class-specific errors highlight remaining limitations, particularly for muscle and cancer-associated stroma classification.
+
+These findings support the effectiveness of classical machine learning with handcrafted features for histopathology tissue-patch classification, while emphasizing the importance of independent evaluation.
 
 ## Unsupervised Clustering
 
@@ -895,6 +1108,15 @@ At 64x64 the benchmark process peaked at 7.2 GB of RAM, and a float32 matrix of 
 No data augmentation, whitening, or alternative downsampling method was evaluated.
 
 ### Classification Limitations
+
+Although Random Forest with all handcrafted features achieved strong internal validation performance, several limitations remain:
+
+- **Generalization gap:** Accuracy decreased from 96.39% on internal validation to 84.30% on the independent test set. Differences in staining, image characteristics, and tissue distributions may contribute to this gap.
+- **Class-specific errors:** Muscle (MUS) and cancer-associated stroma (STR) achieved relatively low independent test F1-scores of 65.51% and 49.90%, respectively. This suggests limitations in distinguishing these tissue types using handcrafted features.
+- **Feature limitations:** Handcrafted features summarize color and texture information but may not fully capture complex tissue morphology and spatial relationships.
+- **Model selection:** Only a limited number of classical machine learning models and configurations were evaluated. More extensive hyperparameter tuning may improve performance.
+- **Clinical applicability:** The experiments were conducted at the tissue-patch level rather than the patient level. The results should not be interpreted as evidence of clinical diagnostic performance.
+- The internal validation split was performed at the image level, and patient-level or slide-level independence was not established.
 
 ### Clustering Limitations
 
@@ -1242,6 +1464,25 @@ Additional implementation details and reproduction instructions are available in
 - Wrote the 20 automated unit tests for downsampling, split assignment, training-only fitting, and SVD correctness, and fixed a flaky batch transform test.
 - Wrote the SVD sections of this README, the SVD component README, and the preprocessing README.
 
+
+### Jiaheng Zhao - Supervised Classification
+
+**October check-in: exploratory data analysis**
+
+- Analyzed image brightness variability and RGB color distributions.
+- Generated exploratory visualizations for tissue image characteristics.
+
+**Full project: supervised classification** ([`supervised_classification/`](supervised_classification/))
+
+- Implemented baseline and supervised classification models.
+- Evaluated handcrafted and SVD-based feature representations.
+- Compared Logistic Regression, Decision Tree, and Random Forest performance.
+- Selected the best-performing model using internal validation results.
+- Refitted Random Forest with all 162 handcrafted features on the full development dataset.
+- Conducted independent test evaluation on 7,180 images.
+- Generated classification metrics and confusion matrices.
+- Documented supervised classification results, error analysis, and limitations.
+
 ## References
 
 <!-- Include dataset citations and relevant methodological references. -->
@@ -1275,3 +1516,12 @@ Additional implementation details and reproduction instructions are available in
 7. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
 8. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
 9. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
+
+
+### Supervised Classification
+
+1. Breiman, L. (2001). Random forests. *Machine Learning, 45*, 5-32. https://doi.org/10.1023/A:1010933404324
+2. scikit-learn. *RandomForestClassifier documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+3. scikit-learn. *LogisticRegression documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html
+4. scikit-learn. *DecisionTreeClassifier documentation*. https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
+5. scikit-learn. *Classification metrics*. https://scikit-learn.org/stable/modules/model_evaluation.html
