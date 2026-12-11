@@ -24,7 +24,7 @@ Run
 python eda/exploratory_data_analysis.py
 ```
 
-This will load `data/full/image_metadata.csv` and create a `figures` directory. This contains `brightness_distribution.png`, `brightness_variability.png`, `class_distribution.csv`, `class_distribution.png`, and `image_statistics.csv`.
+This will load `data/full/image_metadata.csv` and create a `figures/` directory. This contains `brightness_distribution.png`, `brightness_variability.png`, `class_distribution.csv`, `class_distribution.png`, and `image_statistics.csv`.
 
 ## Class distribution
 
@@ -50,4 +50,4 @@ This will load `data/full/image_metadata.csv` and create a `figures` directory. 
 
 ## Image statistics
 
-Each row of `figures/image_statistics.csv` has an image's mean red channel value, mean green channel value, mean blue channel value, mean brightness, brightness standard deviation, image ID, and label.
+Each row of `figures/image_statistics.csv` has an image's mean red channel value, mean green channel value, mean blue channel value, mean brightness, brightness standard deviation, image ID, and class.
