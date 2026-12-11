@@ -8,17 +8,15 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ## Build and Execution Instructions
 
-<!-- Person 1: Complete after Makefile and pipeline integration. -->
-
 ### Supported Environment
 
 The Makefile was written on Ubuntu. It was tested on Ubuntu and Windows, but should also work on macOS.
 
 ### Full Execution
 
-To run everything from "Installation" to "Reproducing Results", run
+To run every `make` command from "Installation" to "Reproducing Results", run
 
-```
+```bash
 make all
 ```
 
@@ -28,7 +26,7 @@ The following instructions assume you want to do each step separately. They deta
 
 To make the Python virtual environment and install all requirements, run
 
-```
+```bash
 make install
 ```
 
@@ -36,7 +34,7 @@ make install
 
 To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
 
-```
+```bash
 make collect
 ```
 
@@ -46,7 +44,7 @@ Outputs can be found in
 
 To do image validation, preprocessing, EDA, and visual exploration, run
 
-```
+```bash
 make analyze
 ```
 
@@ -61,7 +59,7 @@ Outputs can be found in
 
 To extract and validate all features, run
 
-```
+```bash
 make extract
 ```
 
@@ -71,7 +69,7 @@ Outputs can be found in
 
 To do SVD, supervised classification, and unsupervised clustering, run
 
-```
+```bash
 make classify
 ```
 
@@ -85,7 +83,7 @@ Outputs can be found in
 
 To run automated tests for image validation, handcrafted features, SVD, and unsupervised clustering, run
 
-```
+```bash
 make test
 ```
 
@@ -93,7 +91,7 @@ make test
 
 To remove the virtual environment, run
 
-```
+```bash
 make clean
 ```
 
@@ -164,31 +162,136 @@ Clustering performance is evaluated using Adjusted Rand Index (ARI), Normalized 
 
 ## Data Collection
 
-<!-- Person 1 -->
-
 ### Dataset Sources and Justification
 
-### Dataset Acquisition Pipeline
+We used "100,000 histological images of human colorectal cancer and healthy tissue", a Zenodo dataset published by Kather, J. N., Halama, N., and Marx, A.
 
-### Dataset Organization
+The image set NCT-CRC-HE-100K contains 100,000 images of nine roughly balanced tissue classes. The image set CRC-VAL-HE-7K contains 7,180 other images reserved for testing.
+
+The dataset is publicly accessible. When creating the train/validation split, the dataset was large enough to create a sizable validation set.
 
 ### Tissue Categories
 
+The nine tissue classes are
+- adipose (ADI)
+- background (BACK)
+- debris (DEB)
+- lymphocytes (LYM)
+- mucus (MUC)
+- smooth muscle (MUS)
+- normal colon mucosa (NORM)
+- cancer-associated stroma (STR)
+- colorectal adenocarcinoma epithelium (TUM).
+
+### Dataset Acquisition Pipeline
+
+"remotezip" was used to directly extract the first 1% of images of each class in NCT-CRC-HE-100K and CRC-VAL-HE-7K. After running `make collect`, these are found at
+- `data/sample_1pct/NCT-CRC-HE-100K`
+- `data/sample_1pct/CRC-VAL-HE-7K`
+
+"zenodo_get" was used to download the NCT-CRC-HE-100K and CRC-VAL-HE-7K zip files, and "zipfile" was used to unzip them. After running `make collect`, these are found at
+- `data/full/NCT-CRC-HE-100K`
+- `data/full/CRC-VAL-HE-7K`
+
+### Dataset Organization
+
+Each `NCT-CRC-HE-100K` and `CRC-VAL-HE-7K` directory contains a subdirectory for each class: `ADI`, `BACK`, `DEB`, `LYM`, `MUC`, `MUS`, `NORM`, `STR`, and `TUM`.
+
+Each subdirectory contains TIFs. Each TIF is a 224 × 224 RGB image belonging to the subdirectory's class.
+
 ## Data Validation and Cleaning
-
-<!-- Person 1 -->
-
-### Image Validation
-
-### Missing, Invalid, and Inconsistent Data
-
-### Duplicate Detection
-
-### Cleaning Decisions
 
 ### Metadata Generation
 
+We generated a 1% sample metadata CSV and a full dataset metadata CSV. For each dataset, we used "Pillow" to open each image and list
+- id
+- path
+- class
+- dataset source
+- pixel width
+- pixel height
+- color mode
+
+After running `make collect`, these are found at
+- `data/sample_1pct/image_metadata_1pct.csv`
+- `data/full/image_metadata.csv`
+
 ### Training, Validation, and Test Splits
+
+"pandas" was used to read the full metadata. We filtered for just the NCT-CRC-HE-100K images, then used "sklearn" to create a seeded, stratified, 80% train / 20% validation split on these images. After running `make collect`, these are found at `data/full/train.csv` and `data/full/val.csv`.
+
+### Image Validation
+
+We verified dataset integrity, identified technical image-quality problems, detected duplicate images, and validated metadata consistency.
+
+### Missing, Invalid, and Inconsistent Data
+
+We verified that
+- tissue labels matched the nine expected classes
+- dataset names matched the two expected datasets
+- image paths followed the expected directory structure
+- file names agreed with their metadata IDs
+- file name prefixes agreed with their tissue labels
+
+The metadata was checked for any missing `id`, `path`, `label`, `dataset`, `width`, `height`, and `color_mode` columns or values.
+
+The images were opened and fully decoded to verify image readibility.
+
+We checked if accessing the image files for hashing produced any errors.
+
+We verified that each image
+- had 224 × 224 pixels
+- matched the dimensions listed in the metadata
+- used RGB color mode
+- matched the color mode listed in the metadata
+
+### Duplicate Detection
+
+We checked for
+- duplicate image path values
+- duplicate image IDs within the same dataset
+
+SHA-256 hashes of the original image-file bytes were calculated and compared to detect exact file duplicates.
+
+SHA-256 hashes were calculated using image color mode, image dimensions, and decoded pixel values. They were compared to detect pixel-identical duplicates.
+
+### Generating Reports
+
+We generated a summary report and an issue report. The summary report contains:
+- UTC validation timestamp
+- Total number of metadata records processed
+- Number of images per dataset
+- Number of detected issues in each validation category
+
+It is found at `image_validation/reports/image_quality_summary.json`.
+
+For every detected issue, the issue report lists
+- validation category
+- image path
+- additional information
+
+It is found at `image_validation/reports/image_quality_issues.csv`.
+
+### Validation Results
+
+All 100,000 NCT-CRC-HE-100K images and all 7,180 CRC-VAL-HE-7K images were validated.
+
+| Validation Check | Issues Detected |
+|---|---:|
+| Metadata consistency | 0 |
+| Missing metadata values | 0 |
+| Duplicate metadata records | 0 |
+| Unreadable images | 0 |
+| File access errors | 0 |
+| Invalid dimensions | 0 |
+| Invalid color modes | 0 |
+| Exact file duplicates | 0 |
+| Pixel-identical duplicates | 0 |
+| **Total** | **0** |
+
+### Cleaning Decisions
+
+Since no issues were detected, we did not remove or modify any images.
 
 ## Exploratory Data Analysis
 
@@ -196,11 +299,47 @@ Clustering performance is evaluated using Adjusted Rand Index (ARI), Normalized 
 
 ### Representative Tissue Images
 
+We read the 1% sample metadata and used "Matplotlib" to show three images from each of the nine tissue categories. This is found at `visual_exploration/figures/tissue_montage.png`.
+
+![Tissue montage](visual_exploration/figures/tissue_montage.png)
+
 ### Class Distributions
+
+We read the full metadata, then listed and graphed the class distributions. These are found at
+- `eda/figures/class_distribution.csv`
+- `eda/figures/class_distribution.png`
+
+| Label | Count | Percentage |
+|---|---|---:|
+| ADI | 10,407 | 10.41 |
+| BACK | 10,566 | 10.57 |
+| DEB | 11,512 | 11.51 |
+| LYM | 11,557 | 11.56 |
+| MUC | 8,896 | 8.9 |
+| MUS | 13,536 | 13.54 |
+| NORM | 8,763 | 8.76 |
+| STR | 10,446 | 10.45 |
+| TUM | 14,317 | 14.32 |
 
 ### Image Characteristics
 
+Every 
+
+After running `make analyze`, this is found at
+
+We graphed the brightness distribution and variability, and the RGB distributions of each class. These are found at
+- `eda/figures/brightness_distribution.png`
+- `eda/figures/brightness_variability.png`
+- `visual_exploration/figures/mean_brightness_by_tissue_class.png`
+- `visual_exploration/figures/rgb_distributions_by_class.png`
+
+![Mean RGB intensities](visual_exploration/figures/mean_brightness_by_tissue_class.png)
+
+![RGB distributions](visual_exploration/figures/rgb_distributions_by_class.png)
+
 ### Key Observations
+
+ADI tends to have higher red, green, and blue channel values. BACK tends to have lower red and blue channel values, and much lower green channel values. The other classes have similar brightness/RGB distributions.
 
 ## Handcrafted Feature Extraction
 
@@ -656,8 +795,6 @@ SVD captures where texture sits in the patch, while tissue type doesn't depend o
 
 ## Supervised Classification
 
-<!-- Person 4 -->
-
 ### Experimental Design
 
 The supervised classification experiments aim to evaluate how different image representations and classical machine learning models perform on nine-class colorectal histopathology tissue classification.
@@ -896,8 +1033,6 @@ Although the independent test results demonstrate the model's ability to general
 These findings support the effectiveness of classical machine learning with handcrafted features for histopathology tissue-patch classification, while emphasizing the importance of independent evaluation.
 
 ## Unsupervised Clustering
-
-<!-- Person 5 -->
 
 ###  Experimental Design
 
