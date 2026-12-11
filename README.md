@@ -32,7 +32,7 @@ make install
 
 ### Dataset Acquisition
 
-To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
+To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/validation split, run
 
 ```bash
 make collect
@@ -186,16 +186,16 @@ The nine tissue classes are
 ### Dataset Acquisition Pipeline
 
 "remotezip" was used to directly extract the first 1% of images of each class in NCT-CRC-HE-100K and CRC-VAL-HE-7K. After running `make collect`, these are found at
-- `data/sample_1pct/NCT-CRC-HE-100K`
-- `data/sample_1pct/CRC-VAL-HE-7K`
+- `data/sample_1pct/NCT-CRC-HE-100K/`
+- `data/sample_1pct/CRC-VAL-HE-7K/`
 
 "zenodo_get" was used to download the NCT-CRC-HE-100K and CRC-VAL-HE-7K zip files, and "zipfile" was used to unzip them. After running `make collect`, these are found at
-- `data/full/NCT-CRC-HE-100K`
-- `data/full/CRC-VAL-HE-7K`
+- `data/full/NCT-CRC-HE-100K/`
+- `data/full/CRC-VAL-HE-7K/`
 
 ### Dataset Organization
 
-Each `NCT-CRC-HE-100K` and `CRC-VAL-HE-7K` directory contains a subdirectory for each class: `ADI`, `BACK`, `DEB`, `LYM`, `MUC`, `MUS`, `NORM`, `STR`, and `TUM`.
+Each `NCT-CRC-HE-100K/` and `CRC-VAL-HE-7K/` directory contains a subdirectory for each class: `ADI/`, `BACK/`, `DEB/`, `LYM/`, `MUC/`, `MUS/`, `NORM/`, `STR/`, and `TUM/`.
 
 Each subdirectory contains TIFs. Each TIF is a 224 × 224 RGB image belonging to the subdirectory's class.
 
@@ -203,7 +203,7 @@ Each subdirectory contains TIFs. Each TIF is a 224 × 224 RGB image belonging to
 
 ### Metadata Generation
 
-We generated a 1% sample metadata CSV and a full dataset metadata CSV. For each dataset, we used "Pillow" to open each image and list
+We generated a 1% sample metadata CSV and a full dataset metadata CSV. For each dataset, we used "Pillow" to open each image and listed
 - id
 - path
 - class
@@ -295,8 +295,6 @@ Since no issues were detected, we did not remove or modify any images.
 
 ## Exploratory Data Analysis
 
-<!-- Person 1 -->
-
 ### Representative Tissue Images
 
 We read the 1% sample metadata and used "Matplotlib" to show three images from each of the nine tissue categories. This is found at `visual_exploration/figures/tissue_montage.png`.
@@ -323,9 +321,16 @@ We read the full metadata, then listed and graphed the class distributions. Thes
 
 ### Image Characteristics
 
-Every 
+We generated an image statistic CSV. For each image, we listed
+- mean red channel value
+- mean green channel value
+- mean blue channel value
+- mean brightness
+- brightness standard deviation
+- image ID
+- class
 
-After running `make analyze`, this is found at
+After running `make analyze`, this is found at `eda/figures/image_statistics.csv`.
 
 We graphed the brightness distribution and variability, and the RGB distributions of each class. These are found at
 - `eda/figures/brightness_distribution.png`
@@ -1285,9 +1290,11 @@ Overall, the project achieved its primary quantitative objective and addressed i
 
 ## Limitations and Future Work
 
-<!-- All members contribute relevant limitations. -->
-
 ### Dataset and Evaluation Limitations
+
+**Lack of patient labels.**
+
+The images do not come with patient labels. Thus, the train/validation split is image-level, not patient-level. A patient may have certain patterns in their images. If they have images in both the train set and the validation set, these patterns may cause data leakage.
 
 ### Handcrafted Feature Limitations
 
@@ -1401,8 +1408,6 @@ The project also established a documented computational pipeline supported by au
 Overall, the results demonstrate that classical machine learning combined with handcrafted image representations provides an effective approach to colorectal histopathology tissue-patch classification. The findings emphasize the importance of selecting representations that capture task-relevant information, evaluating models on independent datasets, and distinguishing predictive performance from unsupervised cluster structure.
 
 Future work should investigate more robust color and texture representations, feature selection, alternative dimensionality reduction methods, model optimization, and generalization across independently collected histopathology datasets. Further evaluation at the slide and patient levels would also be necessary before considering clinical applications.
-
-<!-- Complete after finalizing all experimental results. -->
 
 ## Testing and Reproducibility
 
@@ -1561,8 +1566,6 @@ All 20 tests passed in 2.14 seconds in the following local environment:
 
 These tests verify the SVD pipeline independently of the full dataset, including the guarantee that no validation or test image influences the fitted transformation.
 
-<!-- Other members: Add additional automated tests as applicable. -->
-
 **Unsupervised Learning Tests**
 
 The automated test suite can be found at ```unsupervised_clustering/tests/test_clustering.py``` 
@@ -1590,9 +1593,7 @@ All tests passed in 9.64 seconds in the following environment
 | pytest | 9.2.0 |
 | Tests passed | 23/23 |
 
-### Dataset and Feature Validation
-
-<!-- Person 1: Add dataset-level validation methodology and results. -->
+### Feature Validation
 
 #### Handcrafted Feature Matrix Validation
 
@@ -1626,7 +1627,20 @@ Unlike the synthetic unit tests, these validation procedures verify the generate
 
 ### Continuous Integration
 
+The repository has a GitHub workflow. It runs `make install` and `make test`, and indicates whether it was successful or not. It can be checked to see if requirements were actually installed and if tests were actually run. The workflow is triggered after every push.
+
 ### Repository Organization
+
+The repository contains a directory for each step performed:
+- Data collection ([`data/`](data/README.md))
+- Image validation ([`image_validation/`](image_validation/README.md))
+- Preprocessing ([`preprocessing/`](preprocessing/README.md))
+- Exploratory data analysis ([`eda/`](eda/))
+- Visual exploration ([`visual_exploration/`](visual_exploration/))
+- Handcrafted features ([`handcrafted_features/`](handcrafted_features/README.md))
+- SVD representation ([`svd/`](svd/README.md))
+- Supervised classification ([`supervised_classification/`](supervised_classification/))
+- Unsupervised clustering ([`unsupervised_clustering/`](unsupervised_clustering/))
 
 ### Reproducibility Considerations
 
@@ -1668,7 +1682,21 @@ Additional implementation details and reproduction instructions are available in
 
 ## Team Contributions
 
-<!-- Document each team member's actual contributions. -->
+### Bill Vu - Data Collection
+
+**October check-in: data collection** ([`data/`](data/README.md))
+- Created data collection pipeline to collect the 1% sample and full dataset, count images, build metadata, and create a seeded, stratified train/validation split.
+- Documented data collection setup, programs, outputs, and citations.
+
+**Full project**
+- Updated all programs to use absolute paths instead of relative paths.
+- Created and tested a Makefile to simplify code execution.
+- Updated `eda/exploratory_data_analysis.py` to run on the full NCT-CRC-HE-100K.
+- Updated `visual_exploration/build_initial_figures.py` to exclude CRC-VAL-HE-7K.
+- Updated figures in `eda/figures/` and `visual_exploration/figures/`.
+- Created and tested GitHub workflow.
+- Documented EDA setup, program, and outputs.
+- Wrote "Build and Execution Instructions", "Data Collection", "Data Validation and Cleaning", "Exploratory Data Analysis", "Dataset and Evaluation Limitations", "Continuous Integration", and Repository Organization" sections of root README.
 
 ### Isaias Bahena - Image Validation and Handcrafted Feature Extraction
 
@@ -1758,11 +1786,29 @@ Additional implementation details and reproduction instructions are available in
 
 <!-- Include dataset citations and relevant methodological references. -->
 
+### Data Collection
+
+1. David Völgyes. (2020, February 20). *Zenodo_get: a downloader for Zenodo records* (Version 3.1.0). Zenodo. https://doi.org/10.5281/zenodo.1261812
+2. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.1214456
+3. remotezip. *remotezip documentation*. https://pypi.org/project/remotezip/
+
 ### Image Validation
 
-1. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
-2. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
-3. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+1. Casper da Costa-Luis, Stephen Karl Larroque, Kyle Altendorf, Hadrien Mary, richardsheridan, Mikhail Korobov, Noam Raphael, Ivan Ivanov, Sherman Siu, Marcel Bargull, Nishant Rodrigues, Shawn, Mikhail Dektiarev, Michał Górny, mjstevens777, Matthew D. Pagel, Martin Zugnoni, CrazyPython, Charles Newey, … Max Nordlund. (2026). *tqdm: A fast, Extensible Progress Bar for Python and CLI* (Version v4.70.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22705034
+2. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
+3. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
+4. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
+5. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+6. The pandas development team. (2026). *pandas-dev/pandas: Pandas* (Version v3.1.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24692789
+
+### Preprocessing
+
+1. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
+2. The Matplotlib Development Team. (2026). *Matplotlib: Visualization with Python* (Version v3.11.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22700776
+
+### Exploratory Data Analysis
+
+1. Gohlke, Christoph. *tifffile documentation*. https://www.cgohlke.com/docs/tifffile/
 
 ### Handcrafted Feature Extraction
 
@@ -1778,16 +1824,12 @@ Additional implementation details and reproduction instructions are available in
 
 ### SVD Representation
 
-1. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1214456
-2. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
-3. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
-4. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
-5. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
-6. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
-7. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
-8. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
-9. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
-
+1. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
+2. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
+3. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
+4. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
+5. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
+6. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
 
 ### Supervised Classification
 
