@@ -9,6 +9,7 @@ Pixel matrices are cached as .npz files keyed by the manifest so repeated runs
 skip the slow image decoding step.
 """
 
+from pathlib import Path
 import os
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -16,7 +17,8 @@ from functools import partial
 import numpy as np
 from PIL import Image
 
-from svd.manifest import DATA_ROOT
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_ROOT = PROJECT_ROOT / "data"
 
 
 def downsample(image, size):
