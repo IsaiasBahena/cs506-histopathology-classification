@@ -59,6 +59,7 @@ classify: install
 	$(VENV_PY) svd/benchmark.py --sample full
 	$(VENV_PY) supervised_classification/train_models.py
 	$(VENV_PY) supervised_classification/train_svd.py
+	$(VENV_PY) supervised_classification/independent_test.py
 	$(VENV_PY) unsupervised_clustering/run_clustering.py
 
 all: install collect analyze extract classify

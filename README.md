@@ -1043,11 +1043,110 @@ The plot title shows the method, ARI, NMI, and the percentage of variance explai
 
 ### Research Question 1: Classification Performance
 
+The supervised classification experiments demonstrate that classical machine learning models can effectively distinguish colorectal histopathology tissue categories using handcrafted image features.
+
+Random Forest with all 162 handcrafted features achieved the highest internal validation performance, with an accuracy of 96.39% and a macro F1-score of 96.32%. This substantially exceeded both the majority-class baseline, which achieved a macro F1-score of 2.78%, and the RGB Logistic Regression baseline, which achieved a macro F1-score of 78.15%.
+
+When evaluated using the same combined handcrafted representation, Random Forest outperformed Logistic Regression and Decision Tree, which achieved macro F1-scores of 94.70% and 89.77%, respectively. These results suggest that combining multiple decision trees and modeling nonlinear relationships between features can be beneficial for tissue classification.
+
+However, strong internal validation performance did not translate into equally strong performance on the independent dataset. After refitting the selected Random Forest model on all 100,000 development images, the model achieved an accuracy of 84.30% and a macro F1-score of 81.87% on the 7,180 independent test images.
+
+The decrease in macro F1 of approximately 14.44 percentage points highlights the importance of independent evaluation. Potential differences in staining, image characteristics, and tissue distributions may contribute to this generalization gap, although their individual effects were not investigated.
+
+Classification performance also varied across tissue categories. Background (BACK) and lymphocytes (LYM) remained highly distinguishable on the independent dataset, while smooth muscle (MUS) and cancer-associated stroma (STR) achieved substantially lower F1-scores of 65.51% and 49.90%, respectively. Frequent misclassification between MUS and STR in both evaluation datasets suggests that the current feature representation has limitations in distinguishing these tissue types.
+
+Overall, the results demonstrate that classical machine learning provides an effective approach to colorectal histopathology tissue-patch classification. Nevertheless, the independent evaluation reveals limitations in generalization and class-specific performance that are not fully reflected by internal validation metrics alone. These findings support the feasibility of classical machine learning for tissue-patch classification but do not establish its suitability for patient-level clinical diagnosis.
+
 ### Research Question 2: Image Representation
+
+The experimental results demonstrate that the choice of image representation substantially affects colorectal histopathology classification performance.
+
+Among the evaluated representations, combining all four handcrafted feature families produced the strongest classification results. Random Forest achieved a macro F1-score of 96.32% using all 162 handcrafted features, compared with 93.32% using RGB histograms alone. Similarly, Logistic Regression improved from 78.15% macro F1 using RGB histograms to 94.70% using the combined representation.
+
+These improvements of 3.00 and 16.56 percentage points, respectively, demonstrate that incorporating texture information alongside color information can improve classification performance while holding the classification algorithm fixed.
+
+The supervised classification results also provide additional context for the exploratory feature analysis. Although GLCM and LBP accounted for 17 of the 20 highest-ranked individual features according to ANOVA, RGB histograms achieved the strongest classification performance among the individual feature families when evaluated using Random Forest.
+
+This distinction highlights that individual feature discriminativeness does not necessarily determine the predictive effectiveness of an entire feature representation. Classification performance also depends on relationships between features, feature redundancy, and the ability of a model to utilize multiple features jointly.
+
+The correlation analysis identified 59 highly correlated feature pairs, primarily within GLCM and LBP. Nevertheless, the combined representation achieved the strongest classification performance without removing these features. Further experiments would be necessary to determine whether feature selection could reduce dimensionality and computational cost without sacrificing predictive performance.
+
+The handcrafted representations also outperformed the evaluated SVD-based pixel representations on the shared internal validation split. The best SVD configuration, Random Forest with 32 components, achieved a macro F1-score of 69.75%, approximately 26.56 percentage points below Random Forest with all handcrafted features.
+
+Increasing the number of retained SVD components did not improve classification performance. Although 256 components preserved approximately 84.8% of the variance in the downsampled training images, Random Forest achieved a macro F1-score of only 65.04% using this representation.
+
+These findings demonstrate that preserving a greater proportion of image variance does not necessarily preserve more information relevant to tissue classification. SVD identifies directions of maximum pixel-level variance without explicitly considering tissue labels or morphological characteristics.
+
+Potential explanations for the weaker SVD classification performance include the loss of fine-scale texture during downsampling and the dependence of pixel-based representations on the spatial positions of tissue structures. However, the individual contributions of these factors were not experimentally isolated.
+
+The results also highlight computational considerations associated with different image representations. SVD fitting was computationally efficient after image downsampling, whereas extracting all four handcrafted feature families required approximately 6 hours and 23 minutes. However, these measurements represent different stages of their respective pipelines and were obtained in different execution environments. A controlled end-to-end runtime comparison would be necessary to establish the relative computational efficiency of the two approaches.
+
+Overall, the combined handcrafted representation was the most effective representation evaluated in this study. The results support the use of complementary color and texture descriptors for colorectal histopathology tissue classification. However, because only the selected handcrafted model was evaluated on the independent test dataset, the relative generalization performance of handcrafted and SVD-based representations remains undetermined.
 
 ### Research Question 3: Unsupervised Clustering
 
+The unsupervised clustering experiments demonstrate that handcrafted image features capture meaningful differences in colorectal tissue appearance, although the resulting clusters only partially correspond to the known tissue categories.
+
+The combined representation containing all 162 handcrafted features achieved the highest Adjusted Rand Index (ARI) for both K-Means and hierarchical clustering, with scores of 0.2736 and 0.2544, respectively. The combined texture representation achieved the highest Normalized Mutual Information (NMI) for K-Means at 0.4440, while the complete handcrafted representation achieved the highest NMI for hierarchical clustering at 0.4711.
+
+In contrast, RGB histograms alone achieved the lowest ARI and NMI under both clustering methods. These findings suggest that incorporating texture information alongside color information improves the correspondence between unsupervised clusters and known tissue categories.
+
+However, the relatively modest ARI and NMI scores indicate that neither clustering method fully recovered the nine tissue categories. Although the handcrafted features contain class-dependent information, the natural grouping of images under the evaluated clustering methods does not necessarily correspond to their assigned tissue labels.
+
+The silhouette scores provide additional insight into this distinction. LBP achieved the highest silhouette scores for both K-Means and hierarchical clustering, with values of 0.3175 and 0.2837, respectively. However, LBP did not achieve the highest ARI or NMI under either method.
+
+These results demonstrate that greater cluster compactness and separation in feature space do not necessarily correspond to stronger agreement with known tissue categories. Different evaluation metrics therefore capture distinct aspects of clustering quality.
+
+The cluster composition analysis further demonstrates that certain tissue categories are more readily identified through unsupervised clustering than others. For example, K-Means using all handcrafted features produced a cluster containing exclusively background (BACK) images and another cluster dominated by lymphocytes (LYM). However, several other clusters contained substantial mixtures of tissue categories.
+
+These observations are consistent with the exploratory handcrafted feature analysis, in which background and lymphocytes exhibited relatively distinctive feature distributions, while several other tissue categories exhibited substantial overlap.
+
+The clustering results also provide an important contrast with the supervised classification experiments. The combined handcrafted representation achieved the highest ARI under both clustering methods, although its agreement with known tissue labels remained modest. In contrast, supervised Random Forest classification using the same representation achieved a macro F1-score of 96.32% on the internal validation dataset.
+
+These metrics are not directly comparable, but the results illustrate the distinction between learning class boundaries from labeled examples and identifying groups based solely on similarities in feature space. Supervised models can learn decision boundaries that distinguish tissue categories even when those categories do not form clearly separated clusters.
+
+The comparison between clustering methods should also be interpreted cautiously because K-Means was evaluated on all 100,000 development images, whereas hierarchical clustering was evaluated on a subset of 15,000 images. Additionally, both methods used a fixed number of nine clusters, informed by the known number of tissue categories.
+
+Overall, the unsupervised clustering experiments demonstrate that handcrafted color and texture features capture meaningful aspects of tissue appearance but are insufficient to fully recover the known tissue categories using the evaluated clustering methods. The combined handcrafted representation provides the strongest overall alignment with tissue labels, while the supervised classification results highlight the additional value of labeled training data for distinguishing complex tissue categories.
+
 ### Achievement of Project Objectives
+
+The primary quantitative objective of this project was to improve macro F1-score by at least five percentage points over the RGB Logistic Regression baseline on the internal validation dataset.
+
+| Evaluation Criterion | Result |
+|---|---:|
+| RGB Logistic Regression baseline macro F1 | 78.15% |
+| Required improvement | 5.00 percentage points |
+| Target macro F1 | 83.15% |
+| Best achieved macro F1 | 96.32% |
+| Actual improvement over baseline | 18.17 percentage points |
+| Improvement beyond target | 13.17 percentage points |
+
+Random Forest with all 162 handcrafted features exceeded the original quantitative objective by a substantial margin.
+
+Although this improvement reflects changes in both the image representation and the classification algorithm, comparisons using the same classification algorithm also demonstrated the benefits of combining color and texture features. In particular, Logistic Regression with all handcrafted features achieved a macro F1-score of 94.70%, independently exceeding the original improvement target.
+
+In addition to the primary quantitative objective, the project addressed its broader research and methodological objectives:
+
+| Objective | Outcome |
+|---|---|
+| Collect and organize colorectal histopathology datasets | Acquired 107,180 images across two datasets and nine tissue categories. |
+| Validate image integrity and metadata consistency | Validated all 107,180 images and generated structured validation reports. |
+| Conduct exploratory data analysis | Investigated image characteristics, class distributions, feature distributions, feature correlations, and individual feature discriminativeness. |
+| Develop handcrafted image representations | Extracted and validated 162 color and texture features per image. |
+| Investigate dimensionality reduction | Implemented training-only randomized SVD and evaluated explained variance, reconstruction quality, computational performance, and classification effectiveness. |
+| Evaluate classical machine learning models | Compared baseline classifiers, Logistic Regression, Decision Tree, and Random Forest using multiple image representations. |
+| Investigate unsupervised tissue grouping | Evaluated K-Means and hierarchical clustering using seven handcrafted feature configurations. |
+| Assess independent generalization | Evaluated the selected classifier on 7,180 independent test images. |
+| Support reproducibility | Implemented automated execution through a Makefile, documented component-level procedures, and developed automated test suites. |
+
+All three research questions were addressed through quantitative experiments and qualitative interpretation of the results.
+
+The project also identified important limitations beyond its original quantitative objective. In particular, the decrease in independent test performance demonstrates that exceeding an internal validation benchmark does not guarantee equivalent performance on independently collected data.
+
+Similarly, the modest correspondence between unsupervised clusters and known tissue categories demonstrates that strong supervised classification performance does not necessarily imply that tissue categories form clearly separated groups in feature space.
+
+Overall, the project achieved its primary quantitative objective and addressed its broader research objectives while identifying opportunities for improving feature representations, model generalization, and unsupervised tissue analysis.
 
 ## Limitations and Future Work
 
@@ -1149,6 +1248,24 @@ Potential extensions to the handcrafted feature representation include:
 These extensions could help determine whether more specialized representations improve classification performance, computational efficiency, or generalization.
 
 ## Conclusion
+
+This project investigated the effectiveness of classical machine learning methods for colorectal histopathology tissue classification using handcrafted color and texture features and SVD-based pixel representations. The project followed the complete data science lifecycle, including dataset acquisition, image validation, exploratory data analysis, feature extraction, dimensionality reduction, supervised classification, unsupervised clustering, and evaluation.
+
+A total of 107,180 histopathology images across nine tissue categories were processed. Four handcrafted feature extraction methods were implemented, producing a combined representation of 162 numerical features per image. Exploratory feature analysis identified class-dependent differences in color and texture distributions, substantial redundancy within certain feature families, and differences between individual feature discriminativeness and downstream classification performance.
+
+The supervised classification experiments demonstrated that combining handcrafted color and texture features produced the strongest classification performance among the evaluated representations. Random Forest with all 162 handcrafted features achieved an internal validation accuracy of 96.39% and a macro F1-score of 96.32%. This represented an improvement of 18.17 percentage points over the RGB Logistic Regression baseline, exceeding the original five-percentage-point improvement objective.
+
+The comparison with SVD-based representations demonstrated that preserving image variance does not necessarily preserve information relevant to tissue classification. The best SVD-based model achieved a macro F1-score of 69.75%, substantially below the best handcrafted model on the same internal validation split.
+
+The unsupervised clustering experiments demonstrated that handcrafted features capture meaningful aspects of tissue appearance but only partially recover the known tissue categories. The combined handcrafted representation achieved the highest ARI under both K-Means and hierarchical clustering. However, the modest agreement between clusters and tissue labels highlighted the distinction between identifying groups through feature-space similarity and learning class boundaries from labeled examples.
+
+Independent evaluation of the selected Random Forest model produced an accuracy of 84.30% and a macro F1-score of 81.87%. Although these results demonstrate the ability of classical machine learning to classify independently collected histopathology images, the decrease relative to internal validation performance highlights important limitations in generalization.
+
+The project also established a documented computational pipeline supported by automated testing, structured validation procedures, and reproducible execution commands.
+
+Overall, the results demonstrate that classical machine learning combined with handcrafted image representations provides an effective approach to colorectal histopathology tissue-patch classification. The findings emphasize the importance of selecting representations that capture task-relevant information, evaluating models on independent datasets, and distinguishing predictive performance from unsupervised cluster structure.
+
+Future work should investigate more robust color and texture representations, feature selection, alternative dimensionality reduction methods, model optimization, and generalization across independently collected histopathology datasets. Further evaluation at the slide and patient levels would also be necessary before considering clinical applications.
 
 <!-- Complete after finalizing all experimental results. -->
 
