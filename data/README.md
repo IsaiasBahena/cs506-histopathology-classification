@@ -4,13 +4,27 @@
 
 For simpler data collection, check the root README. This assumes you want to run each data collection program separately. Run all commands from the root directory.
 
-After running `make install`, on Linux/macOS run
+After running `make install`, activate the virtual environment using the command appropriate for your operating system and shell.
+
+**Linux/macOS:**
 
 ```bash
 source env/bin/activate
 ```
 
-and on Windows run
+**Windows (Command Prompt or Anaconda Prompt):**
+
+```bat
+env\Scripts\activate.bat
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\env\Scripts\Activate.ps1
+```
+
+**Windows (Git Bash):**
 
 ```bash
 source env/Scripts/activate

@@ -36,12 +36,19 @@ Best SVD: RandomForest, SVD_32, macro F1 0.6975, accuracy 0.7077.
 - On this shared validation split, handcrafted features outperform the evaluated pixel-SVD representations for both Logistic Regression and Random Forest.
 - A large explained-variance ratio is not the same as strong class prediction: SVD preserves pixel variation without using labels.
 - Nonlinear Random Forest improves over Logistic Regression on SVD here. This does not prove a particular causal explanation for the gap.
-- These are internal validation comparisons; no independent-test score is reported. No hyperparameter search was performed.
+- These are internal validation comparisons. Independent test results for the selected Random Forest model using all handcrafted features are reported in [RESULTS.md](RESULTS.md). The SVD-based models were not evaluated on the independent test dataset. No hyperparameter search was performed.
 - Explicit brightness columns remain unavailable; these experiments do not claim a separate brightness feature evaluation.
 - SVD preprocessing was supplied by Person 3. This run verified feature integrity and split alignment, not a fresh audit/refit of the original pixel transformation.
 
 ## Reproduce SVD-only experiments
+
+After installing the project dependencies and preparing the full dataset and shared train/validation split, run the following commands from the repository root with the virtual environment activated:
+
 ```bash
-python train_svd.py --svd svd_32px_features.csv --manifest split_manifest.csv --out results
+python svd/run_svd.py --sample full --size 32 --components 256
+python supervised_classification/train_svd.py
 ```
-The large input CSVs are not bundled. Obtain them from the team.
+
+The generated SVD feature matrix is stored in `svd/outputs/full/svd_32px_features.csv`.
+
+The large input CSVs are not tracked in Git. They can be generated locally using the repository's documented data collection and feature extraction pipelines or obtained from the team.

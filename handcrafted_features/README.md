@@ -1549,11 +1549,12 @@ CRC-VAL-HE-7K should remain reserved for independent final evaluation.
 
 The feature matrices can also be used for unsupervised clustering experiments.
 
-Methods considered in the clustering component include:
+The clustering component evaluates:
 
-- K-Means
-- K-Means++
-- Hierarchical clustering
+- K-Means with K-Means++ initialization
+- Agglomerative hierarchical clustering with Ward linkage
+
+Clustering experiments use only the 100,000 images from NCT-CRC-HE-100K.
 
 See [unsupervised clustering](../unsupervised_clustering/README.md) for the implemented experiments and results. Clustering quality can be compared across feature families and selected combinations.
 
@@ -1567,7 +1568,7 @@ All generated feature CSV files are stored in `handcrafted_features/outputs/`.
 
 This directory is excluded from Git because the generated feature matrices are large data artifacts rather than source code.
 
-The extraction, combination, validation, and visualization scripts are maintained in the repository, but the generated feature matrices must be shared separately.
+The extraction, combination, validation, and visualization scripts are maintained in the repository. The generated feature matrices can be reproduced locally using `make extract` after obtaining the datasets and generating metadata, or shared separately for downstream experiments.
 
 For downstream modeling, teammates can use the combined CSV without repeating the original image feature extraction.
 

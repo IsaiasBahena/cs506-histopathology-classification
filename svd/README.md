@@ -6,12 +6,42 @@ These features are compared against the handcrafted features in `handcrafted_fea
 
 ## Session setup
 
-From the `svd/` directory:
+From the repository root, install the project dependencies:
 
+```bash
+make install
 ```
-python3 -m venv env
+
+Activate the virtual environment using the command appropriate for your operating system and shell.
+
+**Linux/macOS:**
+
+```bash
 source env/bin/activate
-pip install -r requirements.txt
+```
+
+**Windows (Command Prompt or Anaconda Prompt):**
+
+```bat
+env\Scripts\activate.bat
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\env\Scripts\Activate.ps1
+```
+
+**Windows (Git Bash):**
+
+```bash
+source env/Scripts/activate
+```
+
+Then navigate to the SVD directory:
+
+```bash
+cd svd
 ```
 
 The pipeline reads the data produced by `data/` (see `data/README.md`):
@@ -115,7 +145,7 @@ Figures and tables are in `results/full/`.
 ### What the components capture
 
 - The first component alone explains 48% of the pixel variance.
-  It is nearly uniform across the image, so it measures overall brightness and stain intensity.
+  It is nearly uniform across the image, suggesting that it primarily captures variation in overall brightness and stain intensity.
 - The second and tenth components are also uniform across the image: they are color shifts (more or less pink, more or less blue).
 - Nearly all other leading components are smooth wave patterns (stripes and checkerboards at different angles and frequencies).
   This is what SVD produces when image content has no fixed position: tissue structures can appear anywhere in a patch, so the best pixel-level basis looks like a Fourier basis.
@@ -151,12 +181,14 @@ The test set was not used.
 | All handcrafted + SVD, k = 32 | 194 | 0.947 |
 
 - Pixel SVD features reach about 0.50 macro F1, well below the 0.78 color histogram baseline.
-- Performance stops improving after k = 16.
-  Components beyond the first few encode where texture happens to sit in a patch, which carries no information about the tissue class.
+- Performance improves only marginally from k = 16 to k = 32 and does not improve further at the evaluated larger component counts.
+  The position dependence of pixel-based components may limit their ability to capture tissue-specific texture patterns consistently across patches.
 - Adding SVD features to the handcrafted features does not change macro F1.
 - SVD does best on ADI (0.83 F1) and LYM (0.74), which differ from other tissue in overall brightness and color.
   It does worst on STR (0.15) and NORM (0.18), which the handcrafted features classify at 0.87 and 0.91.
 - Handcrafted features summarize the whole patch regardless of position (histograms, texture statistics), which matches how tissue type is defined.
+
+The final supervised classification experiments are documented in [SVD classification results](../supervised_classification/SVD_RESULTS.md) and [handcrafted classification results](../supervised_classification/RESULTS.md).
 
 ### Development run (1% sample)
 
@@ -183,7 +215,7 @@ Full results are in `results/full/svd_benchmark.csv` and `results/full/svd_bench
   The pipeline keeps pixels as uint8 and only converts the training rows to float32, which PCA then centers in place, so no second full-size copy is made.
 - Transforming the 20,000 validation images takes under 0.5 s at either resolution, in batches of 10,000.
 - Decoding and downsampling all 107,180 images takes a few minutes on 16 processes and is cached after the first run.
-- 64x64 needs four times the memory and three times the fit time, and captures less of its (larger) variance at the same k.
-  Since the classification comparison shows pixel SVD is limited by position dependence rather than resolution, 32x32 remains the default.
+- 64x64 requires approximately four times the memory and three times the fit time, and captures a smaller proportion of its total variance at the same k.
+  Given these computational trade-offs, 32x32 remains the default. Position dependence may contribute to the weaker classification performance, but the effect of resolution on classification was not independently evaluated.
 - Randomized SVD is not the bottleneck at this scale: even 64x64 with 256 components fits in 20 seconds.
   Memory is the binding constraint: the 64x64 benchmark process peaked at 7.2 GB of RAM including the cached pixel matrices, which is too tight for an 8 GB machine.

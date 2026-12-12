@@ -1,4 +1,4 @@
-# Person 4 — November check-in results
+# Supervised Classification Results
 
 **Internal validation. All image IDs, labels and split memberships now verified against the supplied SVD feature table.**
 
@@ -135,11 +135,18 @@ rather than patient-level cancer diagnosis.
 
 ### Reproducibility
 
-Run the following command from the repository root:
+After installing the project dependencies and generating the combined handcrafted feature matrix and SVD representation, run the following commands from the repository root with the virtual environment activated:
 
 ```bash
+python supervised_classification/train_models.py
+python supervised_classification/train_svd.py
 python supervised_classification/independent_test.py
 ```
 
-All independent test metrics, predictions, and confusion
-matrices are saved in `independent_test_results/`.
+Alternatively, the integrated classification and clustering pipeline can be executed using:
+
+```bash
+make classify
+```
+
+All independent test metrics, predictions, and confusion matrices are saved in `supervised_classification/independent_test_results/`.
