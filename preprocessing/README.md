@@ -6,12 +6,36 @@ The full SVD pipeline in [`svd/`](../svd/README.md) uses the same downsampling a
 
 ## Session setup
 
-From the repository root:
+From the repository root, install the project dependencies:
 
 ```bash
-python3 -m venv env
+make install
+```
+
+Activate the virtual environment using the command appropriate for your operating system and shell.
+
+**Linux/macOS:**
+
+```bash
 source env/bin/activate
-pip install -r preprocessing/requirements.txt
+```
+
+**Windows (Command Prompt or Anaconda Prompt):**
+
+```bat
+env\Scripts\activate.bat
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\env\Scripts\Activate.ps1
+```
+
+**Windows (Git Bash):**
+
+```bash
+source env/Scripts/activate
 ```
 
 The script reads the 1% development sample produced by `data/` (see [`data/README.md`](../data/README.md)):
@@ -68,7 +92,7 @@ Figures and tables go to `preprocessing/figures/`:
 
 ![Original vs downsampled images by tissue class](figures/downsampling_comparison.png)
 
-- At 64x64, each output pixel averages a 3.5x3.5 block of original pixels.
+- At 64x64, the spatial resolution is reduced by a factor of 3.5 along each dimension using box averaging.
   Fat cell outlines (ADI), individual lymphocytes (LYM), and nuclei in MUS, NORM, and STR are still recognizable.
 - At 32x32, each output pixel averages a 7x7 block of original pixels.
   Nuclei shrink to one or two dark pixels and fine texture such as the DEB and LYM patterns becomes speckle.

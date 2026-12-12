@@ -1,8 +1,8 @@
 # Clustering Results
 
-This analysis explores the clustering of various feature sets to see how they align with given tissue labels.  Clusters are created using both K-Means++, as well as hierarchical clustering. K-means++ is chosen over K-means to improve the initialization of centroids. The bottom-up method agglomerative clustering is used for hierarchical, and Ward's distance speficially is used to define distance between clusters. 
+This analysis explores the clustering of various feature sets to see how they align with known tissue labels. Clusters are created using K-Means with K-Means++ centroid initialization and agglomerative hierarchical clustering with Ward linkage.
 
-Different clusterings are generated based on various subsets of the hand-crafted features.. Afterward, composition tables, metrics, and PCA plots are used to evaluate and describe the clusters created.
+Different clusterings are generated based on various subsets of the handcrafted features. Afterward, composition tables, metrics, and PCA plots are used to evaluate and describe the clusters created.
 
 ## Before running
 
@@ -13,32 +13,60 @@ handcrafted_features/outputs/combined_features.csv
 ```
 
 ## Installation
-All commands in this README should be executed from the repository root. Install the project dependencies:
 
-```text
-python -m pip install -r requirements.txt
+All commands in this README should be executed from the repository root. Install the project dependencies, including pytest:
+
+```bash
+make install
 ```
 
-To install only the dependencies for unsupervised clustering run the following command from the root:
+Activate the virtual environment using the command appropriate for your operating system and shell.
 
-```text 
-python -m pip install -r unsupervised_learning/requirements.txt 
+**Linux/macOS:**
+
+```bash
+source env/bin/activate
 ```
 
-To execute the tests for the unsupervised clustering results also install pytest:
+**Windows (Command Prompt or Anaconda Prompt):**
 
-```text
-python -m pip install pytest
+```bat
+env\Scripts\activate.bat
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+.\env\Scripts\Activate.ps1
+```
+
+**Windows (Git Bash):**
+
+```bash
+source env/Scripts/activate
+```
+
+## Running Clustering
+
+After generating the combined handcrafted feature matrix, run:
+
+```bash
+python unsupervised_clustering/run_clustering.py
+```
+
+The clustering experiments are also included in the integrated `make classify` pipeline.
 
 ## Forming Feature Subsets for Clustering
 
-Below shows how the features generated are then split into various subgroups to be used for both K-Means++ and Hierarchical clustering. Each subgroup is processed one after another, with it first running K-Means++ and then Hierarchical clustering on that subset and adding the results to the folder location which can be found in the results section. 
+The handcrafted features are divided into seven feature sets for K-Means and hierarchical clustering. Both methods use only images from NCT-CRC-HE-100K. CRC-VAL-HE-7K is excluded to preserve it for independent final evaluation.
+
+Each feature set is standardized before clustering.
 
 For any modifications to existing features, update the following to include the updated features to be processed.
 
 ```python
-df = pd.read_csv("handcrafted_features/combined_features.csv")
+df = pd.read_csv("handcrafted_features/outputs/combined_features.csv")
+df = df[df["dataset"] == "NCT-CRC-HE-100K"].reset_index(drop=True)
 label_column = "label"
 metadata_columns = ["id", "path", "label", "dataset"]
 y = df[label_column]
@@ -66,13 +94,16 @@ feature_sets = {
     "LBP": lbp_columns,
     "Gabor": gabor_columns,
     "RGB + GLCM": rgb_columns + glcm_columns,
-    "Texture": glcm_columns + lbp_columns + gabor_columns, 
+    "Texture": glcm_columns + lbp_columns + gabor_columns,
+    "All Features": rgb_columns + glcm_columns + lbp_columns + gabor_columns,
 }
 ```
 
 ## Clustering Setup
 
-For both K-Means++ and Hierarchical Clustering, the number of clusters is set to 9, which is the same as the number of tissue classes aimed to predict. Additionally, in order to provide the same clustering on each run, seeds are being used in various steps. K-Means++ is run using a fixed random state, the subsamples of hierarchical clustering are generated with a set number generator, and silhouette score is using a fixed state.
+Both K-Means and hierarchical clustering use nine clusters, corresponding to the number of known tissue classes. K-Means uses K-Means++ initialization with 20 initializations and a fixed random seed of 5.
+
+Hierarchical clustering uses Ward linkage on a random subset of 15,000 development images, selected using seed 5. Fixed random seeds are also used when sampling images for silhouette score estimation.
 
 ```python
 kmeans = KMeans(
@@ -111,10 +142,10 @@ hierarchical_silhouette = silhouette_score(
 
 ##  Results
 
-Results are saved under `unsupervisedLearning/clusteringResults/`. Within this folder, are both `kmeans/` and `hierarchical/` which contain the results of each respective clustering method. Within those folders, each feature-set subfolder contains:
+Results are saved under `unsupervised_clustering/clusteringResults/`. Within this folder, are both `kmeans/` and `hierarchical/` which contain the results of each respective clustering method. Within those folders, each feature-set subfolder contains:
 
-- `composition_counts.csv` — counts of images from each known label in each cluster.
-- `composition_percent.csv` — percentage of each cluster belonging to each known label.
+- `kmeans_composition_counts.csv` or `hierarchical_composition_counts.csv` — counts of images from each known label in each cluster.
+- `kmeans_composition_percent.csv` or `hierarchical_composition_percent.csv` — percentage of each cluster belonging to each known label.
 - `pca.png` — side-by-side PCA plots colored by known labels and the clustering of running K-Means / agglomerative Clustering.
 
 Within `clusteringResults/kmeans` and `clusteringResults/hierarchical`folders are the following files:
@@ -154,11 +185,11 @@ clusteringResults/
 
 ## Evaluation
 
-ARI (Adjusted Rand Index) and NMI (Normalized Mutual Information) compare the clusters with the known labels; higher scores indicate greater alignment. The silhouette score measures cluster separation in feature space. The silhouette score is estimated using a random sample of up to 5,000 rows for K-Means++ and 2,000 for Hierarchical Clustering to reduce computation time.
+ARI (Adjusted Rand Index) and NMI (Normalized Mutual Information) compare the clusters with the known labels; higher scores indicate greater alignment. The silhouette score measures within-cluster cohesion and between-cluster separation without using ground-truth labels. The silhouette score is estimated using a random sample of up to 5,000 rows for K-Means and 2,000 for hierarchical clustering to reduce computation time.
 
-PCA plots project the standardized features into two dimensions for visualization. On the left is the clustering of known tissue labels, and on the right is the clustering using K-Means++ / agglomerative clustering on the feature set.
+PCA plots project the standardized features into two dimensions for visualization only. The left plot is colored by known tissue labels, and the right plot is colored by the assigned cluster labels.
 
-## K-Means++ Results
+## K-Means Results
 
 | Feature Set | # Features | K-means ARI | K-means NMI | K-means Silhouette |
 |---|---:|---:|---:|---:|
@@ -170,14 +201,14 @@ PCA plots project the standardized features into two dimensions for visualizatio
 | RGB + GLCM | 84 | 0.1725 | 0.3593 | 0.1719 |
 | RGB | 48 | 0.1281 | 0.3026 | 0.2260 |
 
-K-Means++ (9 clusters) was run on all images from `NCT-CRC-HE-100K` dataset (seed 5)
+K-Means with K-Means++ initialization (9 clusters) was run on all 100,000 images from the `NCT-CRC-HE-100K` dataset (seed 5).
 
 - **Best ARI:** All Features (0.2736), with Texture at a close second
 - **Best NMI:** Texture (0.4440)
 - **Best silhouette:** LBP (0.3175). Although it scores high on silhouette, it is only mid-range on ARI and NMI, so tight clusters don't necessarily match the tissue labels.
 - **Weakest:** RGB has the lowest ARI and NMI, so color histograms alone don't separate the tissue classes well.
 
- While all handcrafted features appear to perform best for alignment of known tissue labels, these results are exploratory and intended to provide context and evaluation of feature clustering before using supervised validation.
+All handcrafted features achieve the highest ARI, while the combined texture features achieve the highest NMI. These exploratory results provide context for the supervised classification experiments but do not directly establish predictive performance.
 
 ## Hierarchical Clustering Results
 
@@ -197,7 +228,9 @@ Agglomerative clustering (Ward linkage, 9 clusters) was run on a random subset o
 - **Best silhouette:** LBP (0.2837). As with K-means, it has high silhouette but only mid-range ARI and NMI.
 - **Weakest:** RGB has the lowest ARI and NMI again as seen with K-Means++
 
-These results were generated from a sample of 15,000 images from the `NCT-CRC-HE-100K` dataset due to Hierarchical Clustering and its high memory usage. Especially, considering using Ward's distance looking at all distances of points between clusters. This subset minimizes memory usage, while still provides an accurate representation of the data and PCA plots that are able to be visually understood. However, there are limitations with using a smaller subset, as hierarchical clustering may suffer from not being able to identify rare classes. Additionally, the silhouette score of K-Means++ and Hierarchical Clustering should not be compared to to the differences in sample size. Each should be studied within it's own individual clustering technique. Again, these results are exploratory and intended to be supplement the findings of supervised clustering in an effort to generate better clusterings and identify which feature groups perform best.
+These results were generated from a random subset of 15,000 images from the `NCT-CRC-HE-100K` dataset because agglomerative hierarchical clustering with Ward linkage is memory-intensive. Using a subset reduces computational and memory requirements. However, the sampled class proportions may differ from those of the full development dataset.
+
+Direct comparisons between K-Means and hierarchical clustering should be interpreted cautiously because the methods use different numbers of images. Silhouette scores are also estimated using different sample sizes. These exploratory results complement the supervised classification findings by providing insight into the structure of different feature representations.
 
 For score comparison, see `clustering_scores.csv` within the `hierarchical` and `kmeans` subfolders. For individual feature-sets, each set is listed there associated composition tables and PCA plots.
 
@@ -206,10 +239,10 @@ For score comparison, see `clustering_scores.csv` within the `hierarchical` and 
 The automated test suite can be found at:
 
 ```
-image_validation/tests/test_validation.py
+unsupervised_clustering/tests/test_clustering.py
 ``` 
 
-These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
+The automated test suite contains 23 tests using pytest and the committed clustering results. These tests do not require downloading the image datasets or rerunning the clustering algorithms. They verify the structural and numerical consistency of the generated result files for both `kmeans/` and `hierarchical/`:
 
 - **All feature sets are present:** `clustering_scores.csv` has exactly 7 rows: RGB, GLCM, LBP, Gabor, RGB + GLCM, Texture, and All Features.
 - **Metrics are in valid ranges:** ARI and silhouette are between -1 and 1, and NMI is between 0 and 1.
@@ -221,9 +254,17 @@ These tests use pytest, and use the committed results present in the repository.
 
 ## Running Tests
 
-From the repository root run the following command:
+From the repository root, with the virtual environment activated, run:
 
-    python unsupervised_clustering/run_tests.py
+```bash
+python -m pytest unsupervised_clustering/tests -v
+```
+
+The clustering tests are also included in the project-wide test suite:
+
+```bash
+make test
+```
 
 ## Limitations
 
@@ -232,5 +273,5 @@ From the repository root run the following command:
 | Hierarchical uses a subset | Ward linkage is memory-intensive, so it runs on a random 15,000-image sample (seed 5). K-means uses the full dataset, so ARI and NMI are only roughly comparable. |
 | Silhouette not comparable | Computed on different random samples (5,000 for K-means, 2,000 for hierarchical). It also measures compactness, not agreement with tissue labels (LBP has the top silhouette but mid-range ARI and NMI). |
 | Rare classes | A random subset can underrepresent smaller classes, so hierarchical cluster compositions are noisier.  |
-| Fixed k = 9 | Matches the nine tissue classes. Labels are used only for evaluation and plot coloring. |
+| Fixed k = 9 | The number of clusters is informed by the nine known tissue classes. Individual tissue labels are used only for evaluation and plot coloring, not for fitting cluster assignments. |
 | PCA plots | Two components capture only part of the variance, so plot overlap doesn't necessarily mean the clusters are inseparable. |

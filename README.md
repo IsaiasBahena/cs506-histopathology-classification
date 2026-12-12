@@ -8,17 +8,15 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 
 ## Build and Execution Instructions
 
-<!-- Person 1: Complete after Makefile and pipeline integration. -->
-
 ### Supported Environment
 
 The Makefile was written on Ubuntu. It was tested on Ubuntu and Windows, but should also work on macOS.
 
 ### Full Execution
 
-To run everything from "Installation" to "Reproducing Results", run
+To run every `make` command from "Installation" to "Reproducing Results", run
 
-```
+```bash
 make all
 ```
 
@@ -28,15 +26,15 @@ The following instructions assume you want to do each step separately. They deta
 
 To make the Python virtual environment and install all requirements, run
 
-```
+```bash
 make install
 ```
 
 ### Dataset Acquisition
 
-To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/val split, run
+To acquire the 1% sample and full dataset, count the images, build the metadata, and create the train/validation split, run
 
-```
+```bash
 make collect
 ```
 
@@ -46,7 +44,7 @@ Outputs can be found in
 
 To do image validation, preprocessing, EDA, and visual exploration, run
 
-```
+```bash
 make analyze
 ```
 
@@ -61,7 +59,7 @@ Outputs can be found in
 
 To extract and validate all features, run
 
-```
+```bash
 make extract
 ```
 
@@ -71,7 +69,7 @@ Outputs can be found in
 
 To do SVD, supervised classification, and unsupervised clustering, run
 
-```
+```bash
 make classify
 ```
 
@@ -79,13 +77,14 @@ Outputs can be found in
 - svd/outputs
 - svd/results
 - supervised_classification/results
+- supervised_classification/independent_test_results
 - unsupervised_clustering/clusteringResults
 
 ### Running Automated Tests
 
 To run automated tests for image validation, handcrafted features, SVD, and unsupervised clustering, run
 
-```
+```bash
 make test
 ```
 
@@ -93,7 +92,7 @@ make test
 
 To remove the virtual environment, run
 
-```
+```bash
 make clean
 ```
 
@@ -164,43 +163,189 @@ Clustering performance is evaluated using Adjusted Rand Index (ARI), Normalized 
 
 ## Data Collection
 
-<!-- Person 1 -->
-
 ### Dataset Sources and Justification
 
-### Dataset Acquisition Pipeline
+We used "100,000 histological images of human colorectal cancer and healthy tissue", a Zenodo dataset published by Kather, J. N., Halama, N., and Marx, A.
 
-### Dataset Organization
+The image set NCT-CRC-HE-100K contains 100,000 images of nine roughly balanced tissue classes. The image set CRC-VAL-HE-7K contains 7,180 other images reserved for testing.
+
+The dataset is publicly accessible. When creating the train/validation split, the dataset was large enough to create a sizable validation set.
 
 ### Tissue Categories
 
+The nine tissue classes are
+- adipose (ADI)
+- background (BACK)
+- debris (DEB)
+- lymphocytes (LYM)
+- mucus (MUC)
+- smooth muscle (MUS)
+- normal colon mucosa (NORM)
+- cancer-associated stroma (STR)
+- colorectal adenocarcinoma epithelium (TUM).
+
+### Dataset Acquisition Pipeline
+
+"remotezip" was used to directly extract the first 1% of images of each class in NCT-CRC-HE-100K and CRC-VAL-HE-7K. After running `make collect`, these are found at
+- `data/sample_1pct/NCT-CRC-HE-100K/`
+- `data/sample_1pct/CRC-VAL-HE-7K/`
+
+"zenodo_get" was used to download the NCT-CRC-HE-100K and CRC-VAL-HE-7K zip files, and "zipfile" was used to unzip them. After running `make collect`, these are found at
+- `data/full/NCT-CRC-HE-100K/`
+- `data/full/CRC-VAL-HE-7K/`
+
+### Dataset Organization
+
+Each `NCT-CRC-HE-100K/` and `CRC-VAL-HE-7K/` directory contains a subdirectory for each class: `ADI/`, `BACK/`, `DEB/`, `LYM/`, `MUC/`, `MUS/`, `NORM/`, `STR/`, and `TUM/`.
+
+Each subdirectory contains TIFs. Each TIF is a 224 × 224 RGB image belonging to the subdirectory's class.
+
 ## Data Validation and Cleaning
-
-<!-- Person 1 -->
-
-### Image Validation
-
-### Missing, Invalid, and Inconsistent Data
-
-### Duplicate Detection
-
-### Cleaning Decisions
 
 ### Metadata Generation
 
+We generated a 1% sample metadata CSV and a full dataset metadata CSV. For each dataset, we used "Pillow" to open each image and listed
+- id
+- path
+- class
+- dataset source
+- pixel width
+- pixel height
+- color mode
+
+After running `make collect`, these are found at
+- `data/sample_1pct/image_metadata_1pct.csv`
+- `data/full/image_metadata.csv`
+
 ### Training, Validation, and Test Splits
+
+"pandas" was used to read the full metadata. We filtered for just the NCT-CRC-HE-100K images, then used "sklearn" to create a seeded, stratified, 80% train / 20% validation split on these images. After running `make collect`, these are found at `data/full/train.csv` and `data/full/val.csv`.
+
+### Image Validation
+
+We verified dataset integrity, identified technical image-quality problems, detected duplicate images, and validated metadata consistency.
+
+### Missing, Invalid, and Inconsistent Data
+
+We verified that
+- tissue labels matched the nine expected classes
+- dataset names matched the two expected datasets
+- image paths followed the expected directory structure
+- file names agreed with their metadata IDs
+- file name prefixes agreed with their tissue labels
+
+The metadata was checked for any missing `id`, `path`, `label`, `dataset`, `width`, `height`, and `color_mode` columns or values.
+
+The images were opened and fully decoded to verify image readability.
+
+We checked if accessing the image files for hashing produced any errors.
+
+We verified that each image
+- had 224 × 224 pixels
+- matched the dimensions listed in the metadata
+- used RGB color mode
+- matched the color mode listed in the metadata
+
+### Duplicate Detection
+
+We checked for
+- duplicate image path values
+- duplicate image IDs within the same dataset
+
+SHA-256 hashes of the original image-file bytes were calculated and compared to detect exact file duplicates.
+
+SHA-256 hashes were calculated using image color mode, image dimensions, and decoded pixel values. They were compared to detect pixel-identical duplicates.
+
+### Generating Reports
+
+We generated a summary report and an issue report. The summary report contains:
+- UTC validation timestamp
+- Total number of metadata records processed
+- Number of images per dataset
+- Number of detected issues in each validation category
+
+It is found at `image_validation/reports/image_quality_summary.json`.
+
+For every detected issue, the issue report lists
+- validation category
+- image path
+- additional information
+
+It is found at `image_validation/reports/image_quality_issues.csv`.
+
+### Validation Results
+
+All 100,000 NCT-CRC-HE-100K images and all 7,180 CRC-VAL-HE-7K images were validated.
+
+| Validation Check | Issues Detected |
+|---|---:|
+| Metadata consistency | 0 |
+| Missing metadata values | 0 |
+| Duplicate metadata records | 0 |
+| Unreadable images | 0 |
+| File access errors | 0 |
+| Invalid dimensions | 0 |
+| Invalid color modes | 0 |
+| Exact file duplicates | 0 |
+| Pixel-identical duplicates | 0 |
+| **Total** | **0** |
+
+### Cleaning Decisions
+
+Since no issues were detected, we did not remove or modify any images.
 
 ## Exploratory Data Analysis
 
-<!-- Person 1 -->
-
 ### Representative Tissue Images
+
+We read the 1% sample metadata and used "Matplotlib" to show three images from each of the nine tissue categories. This is found at `visual_exploration/figures/tissue_montage.png`.
+
+![Tissue montage](visual_exploration/figures/tissue_montage.png)
 
 ### Class Distributions
 
+We read the full metadata and filtered for the NCT-CRC-HE-100K dataset, then listed and graphed the class distributions. These are found at
+- `eda/figures/class_distribution.csv`
+- `eda/figures/class_distribution.png`
+
+| Label | Count | Percentage |
+|---|---|---:|
+| ADI | 10,407 | 10.41 |
+| BACK | 10,566 | 10.57 |
+| DEB | 11,512 | 11.51 |
+| LYM | 11,557 | 11.56 |
+| MUC | 8,896 | 8.9 |
+| MUS | 13,536 | 13.54 |
+| NORM | 8,763 | 8.76 |
+| STR | 10,446 | 10.45 |
+| TUM | 14,317 | 14.32 |
+
 ### Image Characteristics
 
+We generated an image statistics CSV using all 100,000 NCT-CRC-HE-100K images. For each image, we listed
+- mean red channel value
+- mean green channel value
+- mean blue channel value
+- mean brightness
+- brightness standard deviation
+- image ID
+- class
+
+After running `make analyze`, this is found at `eda/figures/image_statistics.csv`.
+
+We graphed the weighted brightness distribution and within-image brightness variability using the full NCT-CRC-HE-100K dataset. We also visualized mean RGB intensity and RGB intensity distributions using up to 50 images per tissue class sampled from the 1% NCT-CRC-HE-100K subset with random seed 1. These are found at
+- `eda/figures/brightness_distribution.png`
+- `eda/figures/brightness_variability.png`
+- `visual_exploration/figures/mean_brightness_by_tissue_class.png`
+- `visual_exploration/figures/rgb_distributions_by_class.png`
+
+![Mean RGB intensities](visual_exploration/figures/mean_brightness_by_tissue_class.png)
+
+![RGB distributions](visual_exploration/figures/rgb_distributions_by_class.png)
+
 ### Key Observations
+
+ADI tends to have higher red, green, and blue channel values. BACK tends to have lower red and blue channel values, and much lower green channel values. The other classes have similar brightness/RGB distributions.
 
 ## Handcrafted Feature Extraction
 
@@ -626,7 +771,7 @@ The SVD is fitted only on the 80,000 train images.
 The 20,000 val images and the 7,180 CRC-VAL-HE-7K test images are only transformed with the already-fitted model.
 
 ### Explained Variance
-Component 1 alone explains 48.0% of the variance, which reflects overall brightness and stain intensity.
+Component 1 alone explains 48.0% of the variance, which may largely reflect overall brightness and stain intensity.
 80% is reached at k = 158.
 
 ### Reconstruction Analysis
@@ -652,11 +797,9 @@ Best SVD result: Random Forest, k = 32, macro F1 0.698.
 Logistic Regression is about 0.50 for every k.
 That is below the RGB histogram baseline (LR 0.781, RF 0.933) and all handcrafted features (RF 0.963).
 High explained variance doesn't mean good class separation.
-SVD captures where texture sits in the patch, while tissue type doesn't depend on position.
+SVD applied to flattened pixels is sensitive to the spatial position of image structures, whereas tissue classification often depends more on the presence of characteristic structures and textures than on their exact positions within a patch. This may partly explain the weaker classification performance.
 
 ## Supervised Classification
-
-<!-- Person 4 -->
 
 ### Experimental Design
 
@@ -666,7 +809,8 @@ The NCT-CRC-HE-100K development dataset was divided into a stratified 80/20 spli
 
 - Training set: 80,000 images
 - Internal validation set: 20,000 images
-- Independent test set (CRC-VAL-HE-7K): 7,180 images
+
+The separate CRC-VAL-HE-7K dataset containing 7,180 images was reserved for independent test evaluation.
 
 The same internal training and validation split was used for handcrafted and SVD-based classification to ensure a fair comparison. The independent test set was reserved for final evaluation.
 
@@ -742,6 +886,8 @@ The models were evaluated using the following metrics:
 
 Macro F1 was used as the primary model selection metric because it assigns equal importance to each tissue class regardless of class frequency.
 
+Reported performance differences are calculated using unrounded metric values and may therefore differ slightly from differences calculated using the rounded percentages displayed in the tables.
+
 ### Handcrafted Feature Classification Results
 
 The following results were obtained on the internal validation set.
@@ -800,7 +946,7 @@ Increasing the number of SVD components did not improve classification performan
 
 ![SVD vs Handcrafted Classification](supervised_classification/svd_vs_handcrafted.png)
 
-Handcrafted features consistently outperformed the evaluated SVD representations on the shared internal validation split.
+For both Logistic Regression and Random Forest, all evaluated handcrafted feature configurations outperformed the SVD representations when compared using the same classifier on the shared internal validation split.
 
 The best handcrafted model exceeded the best SVD model by approximately 26.56 percentage points in macro F1.
 
@@ -897,13 +1043,11 @@ These findings support the effectiveness of classical machine learning with hand
 
 ## Unsupervised Clustering
 
-<!-- Person 5 -->
-
 ###  Experimental Design
 
 This analysis tests how well unsupervised clustering of handcrafted image features recovers the known tissue labels in the `NCT-CRC-HE-100K` dataset.  
   
-Two clustering techniques are compared: K-Means++ and agglomerative (hierarchical) clustering using Ward's Distance. Each is run on seven feature subsets with k = 9, matching the nine tissue classes. Labels are not used for clustering, only afterward to evaluate clusters (ARI, NMI, Silhouette Scores), build composition tables, and to color  PCA plots.
+Two clustering techniques are compared: K-Means with K-Means++ initialization and agglomerative (hierarchical) clustering using Ward linkage. Each is run on seven feature subsets with k = 9, matching the nine tissue classes. Tissue labels are not used for clustering, only afterward to evaluate label agreement (ARI and NMI), build composition tables, and color PCA plots. Silhouette scores evaluate cluster structure without using the ground-truth tissue labels.
 
 Because the clustering is unsupervised, the results are exploratory. They show which feature groups create the most meaningful clusters. Every random step uses a fixed seed of 5, so runs are reproducible.
 
@@ -925,13 +1069,13 @@ Only rows from `NCT-CRC-HE-100K` are used. Metadata columns (`id`, `path`, `labe
 
 ### K-Means Clustering
 
-K-Means++ is used instead of plain K-Means for better centroid initialization.
+K-Means uses K-Means++ initialization for better initial centroid selection.
 
 - 9 clusters
 - `init="k-means++"`
 - `n_init=20` (20 restarts, keeping the best run)
 - `random_state=5`
-- Run on all images in the dataset
+- Run on all 100,000 images in the NCT-CRC-HE-100K development dataset
 
 ### Hierarchical Clustering
 
@@ -941,7 +1085,7 @@ Hierarchical clustering uses bottom-up agglomerative clustering with Ward linkag
 - `linkage="ward"`
 - Run on a random subset of 15,000 images, drawn with `np.random.default_rng(5)` and the same subset for every feature set
 
-Because of how memory intesive this is, using a smaller subset of images. Additionally, since Ward's is deterministic using all points, so the only randomness is in the subsample.
+Because hierarchical clustering is memory intensive, a smaller subset of images is used. Ward clustering is deterministic for a fixed input, so the randomness comes from selecting the subsample.
 
 ### Evaluation Metrics
 
@@ -965,10 +1109,10 @@ Higher is better for all three. ARI and NMI measure alignment with tissue labels
 | RGB + GLCM | 84 | 0.1725 | 0.3593 | 0.1719 |
 | RGB | 48 | 0.1281 | 0.3026 | 0.2260 |
 
-![K-Means++ scores by feature set](unsupervised_clustering/clusteringResults/kmeans/scores.png)
+![K-Means scores by feature set](unsupervised_clustering/clusteringResults/kmeans/scores.png)
 
 
-**Hierarchical (15,000-image subset, seed 5)
+**Hierarchical (15,000-image subset, seed 5)**
 
 | Feature Set | # Features | ARI | NMI | Silhouette |
 |---|---:|---:|---:|---:|
@@ -980,7 +1124,7 @@ Higher is better for all three. ARI and NMI measure alignment with tissue labels
 | RGB + GLCM | 84 | 0.1680 | 0.3614 | 0.1451 |
 | RGB | 48 | 0.1263 | 0.3092 | 0.1778 |
 
-![K-Means++ scores by feature set](unsupervised_clustering/clusteringResults/hierarchical/scores.png)
+![Hierarchical clustering scores by feature set](unsupervised_clustering/clusteringResults/hierarchical/scores.png)
 
 Key observations:
 
@@ -989,7 +1133,7 @@ Key observations:
 - **Silhouette vs. label agreement:** LBP has the highest silhouette for both methods (0.3175 and 0.2837) but only mid-range ARI and NMI, so tight clusters do not necessarily match the tissue labels. This can be seen by the PCA plots as well.
 - **Method comparison:** The feature-set rankings by ARI are almost identical across methods. K-Means++ has the higher ARI for most feature sets, while hierarchical is slightly higher for Gabor and LBP, and has a higher NMI for All Features. The methods are scored on different amounts of data, so these differences are only approximate.
 
-What is satisfactory from these observations, is that following the results of supervised learning, all features performed the best out of all the different feature sets. It seems that the results from unsupervised clustering in determining the best feature group translated to the supervised learning portion of our research.
+These observations are consistent with the supervised learning results: the combined handcrafted feature representation achieved the highest ARI for both clustering methods and the highest supervised classification macro F1. However, clustering performance does not directly establish supervised classification performance.
 
 Scores for each method are in `clustering_scores.csv` within `clusteringResults/kmeans/` and `clusteringResults/hierarchical/`. Each folder also has a `scores.png` line graph of ARI, NMI, and silhouette per feature set.
 
@@ -1002,7 +1146,7 @@ For each method and feature set, two tables describe what is inside each cluster
 
 A pure cluster is dominated by one tissue label. A mixed cluster contains several labels, and a tissue class split across many clusters means the features do not isolate it well. Because ARI and NMI are moderate for every feature set, many clusters are expected to be mixed.
 
-Below is the both the composition count of K-Means++ on the `All Features` group 
+Below are the cluster composition counts for K-Means with the `All Features` group.
 | Cluster | ADI | BACK | DEB | LYM | MUC | MUS | NORM | STR | TUM |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 0 | 2 | 231 | 10636 | 28 | 6 | 232 | 101 | 33 |
@@ -1025,35 +1169,136 @@ Each feature-set folder contains a `pca.png` with two side-by-side scatter plots
 - **Left:** points colored by the known tissue label.
 - **Right:** points colored by the cluster assignment (K-Means++ or agglomerative).
 
-![K-Means++ PCA, All Features](unsupervised_clustering/clusteringResults/kmeans/All_Features/pca.png)
-This plot above is specifically looking at the K-Means++ PCA of the `All Features` group. As you can see, the clustering is able to pick up on certain tissue types, such as TUM and LYM, whereas other tissue types differ from the clustering on the left.
+![K-Means PCA, All Features](unsupervised_clustering/clusteringResults/kmeans/All_Features/pca.png)
+This plot shows the PCA visualization of K-Means clustering using the `All Features` group. The cluster composition results indicate that some tissue types, such as BACK and LYM, are relatively well isolated, whereas other tissue types exhibit substantial mixing across clusters.
 
 The plot title shows the method, ARI, NMI, and the percentage of variance explained by the two components. Hierarchical plots use the 15,000-image subset, while K-Means++ plots use the full dataset. Two components capture only part of the variance, so overlapping points in the plot do not necessarily mean the clusters are inseparable in the full feature space.
 
 ### Unsupervised Clustering Summary
 
-- Handcrafted features capture some tissue structure, but alignment with the labels is modest. The Best ARI score was roughly 0.27, and the best NMI about 0.47.
-- Using all features gives the best overall alignment, with the Texture features (GLCM, LBP, Gabor) close behind. Color histograms alone perform worst. Now considering the results of the supervised learning, it seems that this directly translates as the `All features` group provided the best prediction scores for tissue labels.
-- Silhouette and label agreement do not always agree,  as seen directly with the Local Binary Pattern (LBP) features). Silhouette should not be compared across the two methods because it is computed on different samples.
-- These results are exploratory. Hierarchical clustering uses a 15,000-image subset and may miss rare classes. Both methods were run once with fixed seeds and k = 9, so there are no variance estimates. The findings help inform which feature groups to prioritize in supervised classification.
+- Handcrafted features capture some tissue structure, but alignment with the labels is modest. The best ARI score was roughly 0.27, and the best NMI was about 0.47.
+- Using all features gives the highest ARI for both clustering methods, with the Texture features (GLCM, LBP, Gabor) close behind. Color histograms alone have the lowest ARI and NMI. These findings are consistent with the supervised learning results, where the `All Features` group achieved the highest classification performance.
+- Silhouette and label agreement do not always agree, as seen with the Local Binary Pattern (LBP) features. Direct silhouette comparisons across the two methods are limited because the scores are computed on different samples.
+- These results are exploratory. Hierarchical clustering uses a 15,000-image subset whose class proportions may differ from those of the full development dataset. Both methods were evaluated using fixed seeds and k = 9, so there are no estimates of variability across different seeds. The findings help inform which feature groups to prioritize in supervised classification.
 
 ## Discussion and Key Findings
 
-<!-- Person 2 coordinates after all results are finalized. -->
-
 ### Research Question 1: Classification Performance
+
+The supervised classification experiments demonstrate that classical machine learning models can effectively distinguish colorectal histopathology tissue categories using handcrafted image features.
+
+Random Forest with all 162 handcrafted features achieved the highest internal validation performance, with an accuracy of 96.39% and a macro F1-score of 96.32%. This substantially exceeded both the majority-class baseline, which achieved a macro F1-score of 2.78%, and the RGB Logistic Regression baseline, which achieved a macro F1-score of 78.15%.
+
+When evaluated using the same combined handcrafted representation, Random Forest outperformed Logistic Regression and Decision Tree, which achieved macro F1-scores of 94.70% and 89.77%, respectively. These results suggest that combining multiple decision trees and modeling nonlinear relationships between features can be beneficial for tissue classification.
+
+However, strong internal validation performance did not translate into equally strong performance on the independent dataset. After refitting the selected Random Forest model on all 100,000 development images, the model achieved an accuracy of 84.30% and a macro F1-score of 81.87% on the 7,180 independent test images.
+
+The decrease in macro F1 of approximately 14.44 percentage points highlights the importance of independent evaluation. Potential differences in staining, image characteristics, and tissue distributions may contribute to this generalization gap, although their individual effects were not investigated.
+
+Classification performance also varied across tissue categories. Background (BACK) and lymphocytes (LYM) remained highly distinguishable on the independent dataset, while smooth muscle (MUS) and cancer-associated stroma (STR) achieved substantially lower F1-scores of 65.51% and 49.90%, respectively. Frequent misclassification between MUS and STR in both evaluation datasets suggests that the current feature representation has limitations in distinguishing these tissue types.
+
+Overall, the results demonstrate that classical machine learning provides an effective approach to colorectal histopathology tissue-patch classification. Nevertheless, the independent evaluation reveals limitations in generalization and class-specific performance that are not fully reflected by internal validation metrics alone. These findings support the feasibility of classical machine learning for tissue-patch classification but do not establish its suitability for patient-level clinical diagnosis.
 
 ### Research Question 2: Image Representation
 
+The experimental results demonstrate that the choice of image representation substantially affects colorectal histopathology classification performance.
+
+Among the evaluated representations, combining all four handcrafted feature families produced the strongest classification results. Random Forest achieved a macro F1-score of 96.32% using all 162 handcrafted features, compared with 93.32% using RGB histograms alone. Similarly, Logistic Regression improved from 78.15% macro F1 using RGB histograms to 94.70% using the combined representation.
+
+These improvements of 3.00 and 16.56 percentage points, respectively, demonstrate that incorporating texture information alongside color information can improve classification performance while holding the classification algorithm fixed.
+
+The supervised classification results also provide additional context for the exploratory feature analysis. Although GLCM and LBP accounted for 17 of the 20 highest-ranked individual features according to ANOVA, RGB histograms achieved the strongest classification performance among the individual feature families when evaluated using Random Forest.
+
+This distinction highlights that individual feature discriminativeness does not necessarily determine the predictive effectiveness of an entire feature representation. Classification performance also depends on relationships between features, feature redundancy, and the ability of a model to utilize multiple features jointly.
+
+The correlation analysis identified 59 highly correlated feature pairs, primarily within GLCM and LBP. Nevertheless, the combined representation achieved the strongest classification performance without removing these features. Further experiments would be necessary to determine whether feature selection could reduce dimensionality and computational cost without sacrificing predictive performance.
+
+The handcrafted representations also outperformed the evaluated SVD-based pixel representations when compared using the same classifier on the shared internal validation split. The best SVD configuration, Random Forest with 32 components, achieved a macro F1-score of 69.75%, approximately 26.56 percentage points below Random Forest with all handcrafted features.
+
+Increasing the number of retained SVD components did not improve classification performance. Although 256 components preserved approximately 84.8% of the variance in the downsampled training images, Random Forest achieved a macro F1-score of only 65.04% using this representation.
+
+These findings demonstrate that preserving a greater proportion of image variance does not necessarily preserve more information relevant to tissue classification. SVD identifies directions of maximum pixel-level variance without explicitly considering tissue labels or morphological characteristics.
+
+Potential explanations for the weaker SVD classification performance include the loss of fine-scale texture during downsampling and the dependence of pixel-based representations on the spatial positions of tissue structures. However, the individual contributions of these factors were not experimentally isolated.
+
+The results also highlight computational considerations associated with different image representations. SVD fitting was computationally efficient after image downsampling, whereas extracting all four handcrafted feature families required approximately 6 hours and 23 minutes. However, these measurements represent different stages of their respective pipelines and were obtained in different execution environments. A controlled end-to-end runtime comparison would be necessary to establish the relative computational efficiency of the two approaches.
+
+Overall, the combined handcrafted representation was the most effective representation evaluated in this study. The results support the use of complementary color and texture descriptors for colorectal histopathology tissue classification. However, because only the selected handcrafted model was evaluated on the independent test dataset, the relative generalization performance of handcrafted and SVD-based representations remains undetermined.
+
 ### Research Question 3: Unsupervised Clustering
+
+The unsupervised clustering experiments demonstrate that handcrafted image features capture meaningful differences in colorectal tissue appearance, although the resulting clusters only partially correspond to the known tissue categories.
+
+The combined representation containing all 162 handcrafted features achieved the highest Adjusted Rand Index (ARI) for both K-Means and hierarchical clustering, with scores of 0.2736 and 0.2544, respectively. The combined texture representation achieved the highest Normalized Mutual Information (NMI) for K-Means at 0.4440, while the complete handcrafted representation achieved the highest NMI for hierarchical clustering at 0.4711.
+
+In contrast, RGB histograms alone achieved the lowest ARI and NMI under both clustering methods. These findings suggest that incorporating texture information alongside color information improves the correspondence between unsupervised clusters and known tissue categories.
+
+However, the relatively modest ARI and NMI scores indicate that neither clustering method fully recovered the nine tissue categories. Although the handcrafted features contain class-dependent information, the natural grouping of images under the evaluated clustering methods does not necessarily correspond to their assigned tissue labels.
+
+The silhouette scores provide additional insight into this distinction. LBP achieved the highest silhouette scores for both K-Means and hierarchical clustering, with values of 0.3175 and 0.2837, respectively. However, LBP did not achieve the highest ARI or NMI under either method.
+
+These results demonstrate that greater cluster compactness and separation in feature space do not necessarily correspond to stronger agreement with known tissue categories. Different evaluation metrics therefore capture distinct aspects of clustering quality.
+
+The cluster composition analysis further demonstrates that certain tissue categories are more readily identified through unsupervised clustering than others. For example, K-Means using all handcrafted features produced a cluster containing exclusively background (BACK) images and another cluster dominated by lymphocytes (LYM). However, several other clusters contained substantial mixtures of tissue categories.
+
+These observations are consistent with the exploratory handcrafted feature analysis, in which background and lymphocytes exhibited relatively distinctive feature distributions, while several other tissue categories exhibited substantial overlap.
+
+The clustering results also provide an important contrast with the supervised classification experiments. The combined handcrafted representation achieved the highest ARI under both clustering methods, although its agreement with known tissue labels remained modest. In contrast, supervised Random Forest classification using the same representation achieved a macro F1-score of 96.32% on the internal validation dataset.
+
+These metrics are not directly comparable, but the results illustrate the distinction between learning class boundaries from labeled examples and identifying groups based solely on similarities in feature space. Supervised models can learn decision boundaries that distinguish tissue categories even when those categories do not form clearly separated clusters.
+
+The comparison between clustering methods should also be interpreted cautiously because K-Means was evaluated on all 100,000 development images, whereas hierarchical clustering was evaluated on a subset of 15,000 images. Additionally, both methods used a fixed number of nine clusters, informed by the known number of tissue categories.
+
+Overall, the unsupervised clustering experiments demonstrate that handcrafted color and texture features capture meaningful aspects of tissue appearance but are insufficient to fully recover the known tissue categories using the evaluated clustering methods. The combined handcrafted representation achieves the highest ARI under both clustering methods, while the supervised classification results highlight the additional value of labeled training data for distinguishing complex tissue categories.
 
 ### Achievement of Project Objectives
 
+The primary quantitative objective of this project was to improve macro F1-score by at least five percentage points over the RGB Logistic Regression baseline on the internal validation dataset.
+
+| Evaluation Criterion | Result |
+|---|---:|
+| RGB Logistic Regression baseline macro F1 | 78.15% |
+| Required improvement | 5.00 percentage points |
+| Target macro F1 | 83.15% |
+| Best achieved macro F1 | 96.32% |
+| Actual improvement over baseline | 18.17 percentage points |
+| Improvement beyond target | 13.17 percentage points |
+
+Random Forest with all 162 handcrafted features exceeded the original quantitative objective by a substantial margin.
+
+Although this improvement reflects changes in both the image representation and the classification algorithm, comparisons using the same classification algorithm also demonstrated the benefits of combining color and texture features. In particular, Logistic Regression with all handcrafted features achieved a macro F1-score of 94.70%, independently exceeding the original improvement target.
+
+In addition to the primary quantitative objective, the project addressed its broader research and methodological objectives:
+
+| Objective | Outcome |
+|---|---|
+| Collect and organize colorectal histopathology datasets | Acquired 107,180 images across two datasets and nine tissue categories. |
+| Validate image integrity and metadata consistency | Validated all 107,180 images and generated structured validation reports. |
+| Conduct exploratory data analysis | Investigated image characteristics, class distributions, feature distributions, feature correlations, and individual feature discriminativeness. |
+| Develop handcrafted image representations | Extracted and validated 162 color and texture features per image. |
+| Investigate dimensionality reduction | Implemented training-only randomized SVD and evaluated explained variance, reconstruction quality, computational performance, and classification effectiveness. |
+| Evaluate classical machine learning models | Compared baseline classifiers, Logistic Regression, Decision Tree, and Random Forest using multiple image representations. |
+| Investigate unsupervised tissue grouping | Evaluated K-Means and hierarchical clustering using seven handcrafted feature configurations. |
+| Assess independent generalization | Evaluated the selected classifier on 7,180 independent test images. |
+| Support reproducibility | Implemented automated execution through a Makefile, documented component-level procedures, and developed automated test suites. |
+
+All three research questions were addressed through quantitative experiments and qualitative interpretation of the results.
+
+The project also identified important limitations beyond its original quantitative objective. In particular, the decrease in independent test performance demonstrates that exceeding an internal validation benchmark does not guarantee equivalent performance on independently collected data.
+
+Similarly, the modest correspondence between unsupervised clusters and known tissue categories demonstrates that strong supervised classification performance does not necessarily imply that tissue categories form clearly separated groups in feature space.
+
+Overall, the project achieved its primary quantitative objective and addressed its broader research objectives while identifying opportunities for improving feature representations, model generalization, and unsupervised tissue analysis.
+
 ## Limitations and Future Work
 
-<!-- All members contribute relevant limitations. -->
-
 ### Dataset and Evaluation Limitations
+
+**Lack of patient labels.**
+
+The images do not come with patient labels. Thus, the train/validation split is image-level, not patient-level. A patient may have certain patterns in their images. If they have images in both the train set and the validation set, these patterns may cause data leakage.
+
+Exploratory feature analysis was performed using the full NCT-CRC-HE-100K development dataset, including the internal validation images. Consequently, the internal validation results should be interpreted as development-stage performance rather than a fully untouched estimate of generalization. The independent CRC-VAL-HE-7K dataset was excluded from this exploratory analysis.
 
 ### Handcrafted Feature Limitations
 
@@ -1075,33 +1320,33 @@ Although handcrafted features provide interpretable and computationally manageab
 
 ### SVD Representation Limitations
 
-The SVD representation is fast to compute and requires no feature design, but it has several limitations that explain its weaker classification performance.
+The SVD representation is fast to compute after downsampling and requires no handcrafted feature design, but it has several limitations that may contribute to its weaker classification performance.
 
 **Dependence on pixel position.** Each SVD feature is a weighted sum of pixels at fixed locations.
 The same tissue structure shifted, rotated, or flipped within a patch produces different features, even though the tissue class is unchanged.
 Because tissue structures can appear anywhere in a patch, most leading components are smooth wave patterns rather than tissue-specific shapes.
-This is the main reason SVD reaches only about 0.50 macro F1 with Logistic Regression, compared with 0.78 for the RGB histogram baseline.
+This may partly explain why SVD reaches only about 0.50 macro F1 with Logistic Regression, compared with 0.78 for the RGB histogram baseline.
 
 **Variance is not class separation.** SVD is unsupervised and keeps the directions of largest pixel variance, regardless of whether they distinguish tissue classes.
-Component 1 alone explains 48.0% of the variance but mostly measures overall brightness and stain intensity.
-Adding components beyond k = 16 increases explained variance without improving Logistic Regression macro F1, and Random Forest performance decreases from 0.698 at k = 32 to 0.650 at k = 256.
+Component 1 alone explains 48.0% of the variance and may largely reflect overall brightness and stain intensity.
+Adding components beyond k = 32 increases explained variance without improving Logistic Regression macro F1, and Random Forest performance decreases from 0.698 at k = 32 to 0.650 at k = 256.
 
 **Information loss from downsampling.** At 32x32, each pixel averages a 7x7 block of the original image.
-Nuclei shrink to one or two pixels and fine texture becomes speckle, so cell-level detail that distinguishes classes such as STR and NORM is largely lost before the SVD is applied.
+Downsampling may substantially reduce fine-scale texture and cell-level detail that could help distinguish classes such as STR and NORM before the SVD is applied.
 SVD performs worst on STR (0.15 F1) and NORM (0.18 F1) in the preliminary Logistic Regression comparison.
 
 **Linear representation.** SVD only captures linear structure in the pixel matrix.
-The gap between Logistic Regression (about 0.50) and Random Forest (0.698) suggests that class information in the SVD features is nonlinear, which a linear projection cannot make easier to separate.
+The gap between Logistic Regression (about 0.50) and Random Forest (0.698) suggests that nonlinear decision boundaries may better exploit the class information retained in the SVD features.
 
 **Sensitivity to staining variation.** Several leading components (1, 2, and 10) are uniform brightness and color shifts.
-The representation therefore depends directly on stain intensity and color, and no stain normalization is applied.
+The representation therefore depends directly on stain intensity and color, and no additional stain normalization is applied beyond any preprocessing already performed on the source datasets.
 The SVD is fitted on NCT-CRC-HE-100K, so stain differences in the independently collected CRC-VAL-HE-7K test set may shift the features.
 
 **Limited retained variance.** Only the first 256 components were computed, capturing 84.8% of the variance at 32x32.
 An exact eigendecomposition shows that 90% of the variance requires 421 components and 95% requires 683.
 
-**Memory constraints at higher resolution.** Memory, not fit time, limits the resolution.
-At 64x64 the benchmark process peaked at 7.2 GB of RAM, and a float32 matrix of the 100,000 NCT-CRC-HE-100K images at the original 224x224 resolution would need about 60 GB.
+**Memory constraints at higher resolution.** Memory requirements limit the practical image resolution.
+At 64x64 the reported benchmark peak memory reached 4.20 GB for k = 256, and a float32 matrix of the 100,000 NCT-CRC-HE-100K images at the original 224x224 resolution would need about 60 GB.
 64x64 features were benchmarked but not evaluated in classification.
 
 **Single configuration.** Results are based on one fitted SVD (seed 506) and one train/validation split.
@@ -1117,20 +1362,21 @@ Although Random Forest with all handcrafted features achieved strong internal va
 - **Model selection:** Only a limited number of classical machine learning models and configurations were evaluated. More extensive hyperparameter tuning may improve performance.
 - **Clinical applicability:** The experiments were conducted at the tissue-patch level rather than the patient level. The results should not be interpreted as evidence of clinical diagnostic performance.
 - The internal validation split was performed at the image level, and patient-level or slide-level independence was not established.
+- **Independent representation comparison:** Only the selected Random Forest model using all handcrafted features was evaluated on the independent test dataset. The relative generalization performance of alternative classifiers and SVD-based representations therefore remains undetermined.
 
 ### Clustering Limitations
 
-Although using unsupervised clustering aided the efforts of determining which feature sets were able to perform best at creating meaningful clusterings, there were many limitations in this analyisis.
+Although unsupervised clustering helped determine which feature sets produced meaningful clusters, there were several limitations in this analysis.
 
-**No testing against different K values.** In this analysis, creating 9 clusters because know that the data has 9 different tissue labels. This itself is somewhat of a violation, as traditionally unsupervised learning is using a dataset with no known labels, and seeing which k value provides the best clustering. However, in this as something that was exploratory using unsupervised clustering to reason about the feature sets and left supervised learning for predictions.
+**No testing against different K values.** In this analysis, nine clusters were created because the dataset contains nine known tissue categories. Although tissue labels were not used to fit the clustering models, the choice of k was informed by the known number of classes. Alternative values of k were not evaluated.
 
-**Hierarchical Clustering using a subset .** Because hierarchical clustering is very memory intensive, a subset of 15,000 images was used to create clusterings. For this reason, the composition tables between K-Means++ and Hierarchical are not comparable with different row sums. Additionally, rare classes may be underrepresented in this subset.
+**Hierarchical clustering using a subset.** Because hierarchical clustering is memory intensive, a subset of 15,000 images was used. Raw cluster composition counts are therefore not directly comparable between K-Means and hierarchical clustering. Additionally, class proportions in the subset may differ from those of the full development dataset.
 
-**Only Ward's Distance for Hierarchical Clustering.**  Because only using ward's distance without other linkage methods like single or complete, the results may be too method specific.
+**Only Ward linkage for hierarchical clustering.** Because alternative linkage methods such as single or complete linkage were not evaluated, the results may be specific to the selected method.
 
-**PCA Visualizations are 2-dimensional.** Because the PCA plots only show 2 dimentions, it only captures a part of the variance. For instance, some overlapping points in 2D may be very well sepreated in a fuller space by increasing dimensions. There is a loss of information, yet on the otherhand, by increasing dimensionality it becomes harder to observe patterns. To reconcile with this, the reported explained variance is included in the PCA plot.
+**PCA visualizations are two-dimensional.** Because the PCA plots show only two dimensions, they capture only part of the feature variance. Points that overlap in two dimensions may be better separated in the full feature space. The explained variance is included in the PCA plots to help contextualize this limitation.
 
-**Different Silhouette evaluation samples.** Because Silhouette was evaluated off of 5,000 rows for K-Means++ and 2,000 rows for Hierarchical, again there is an issue of comparibility between scores because the usage of a smaller subset.
+**Different silhouette evaluation samples.** Silhouette scores were evaluated using 5,000 rows for K-Means and 2,000 rows for hierarchical clustering. These different evaluation samples limit direct comparisons between the two methods.
 
 ### Future Work
 
@@ -1150,7 +1396,23 @@ These extensions could help determine whether more specialized representations i
 
 ## Conclusion
 
-<!-- Complete after finalizing all experimental results. -->
+This project investigated the effectiveness of classical machine learning methods for colorectal histopathology tissue classification using handcrafted color and texture features and SVD-based pixel representations. The project followed the complete data science lifecycle, including dataset acquisition, image validation, exploratory data analysis, feature extraction, dimensionality reduction, supervised classification, unsupervised clustering, and evaluation.
+
+A total of 107,180 histopathology images across nine tissue categories were processed. Four handcrafted feature extraction methods were implemented, producing a combined representation of 162 numerical features per image. Exploratory feature analysis identified class-dependent differences in color and texture distributions, substantial redundancy within certain feature families, and differences between individual feature discriminativeness and downstream classification performance.
+
+The supervised classification experiments demonstrated that combining handcrafted color and texture features produced the strongest classification performance among the evaluated representations. Random Forest with all 162 handcrafted features achieved an internal validation accuracy of 96.39% and a macro F1-score of 96.32%. This represented an improvement of 18.17 percentage points over the RGB Logistic Regression baseline, exceeding the original five-percentage-point improvement objective.
+
+The comparison with SVD-based representations demonstrated that preserving image variance does not necessarily preserve information relevant to tissue classification. The best SVD-based model achieved a macro F1-score of 69.75%, substantially below the best handcrafted model on the same internal validation split.
+
+The unsupervised clustering experiments demonstrated that handcrafted features capture meaningful aspects of tissue appearance but only partially recover the known tissue categories. The combined handcrafted representation achieved the highest ARI under both K-Means and hierarchical clustering. However, the modest agreement between clusters and tissue labels highlighted the distinction between identifying groups through feature-space similarity and learning class boundaries from labeled examples.
+
+Independent evaluation of the selected Random Forest model produced an accuracy of 84.30% and a macro F1-score of 81.87%. Although these results demonstrate the ability of classical machine learning to classify independently collected histopathology images, the decrease relative to internal validation performance highlights important limitations in generalization.
+
+The project also established a documented computational pipeline supported by automated testing, structured validation procedures, and reproducible execution commands.
+
+Overall, the results demonstrate that classical machine learning combined with handcrafted image representations provides an effective approach to colorectal histopathology tissue-patch classification. The findings emphasize the importance of selecting representations that capture task-relevant information, evaluating models on independent datasets, and distinguishing predictive performance from unsupervised cluster structure.
+
+Future work should investigate more robust color and texture representations, feature selection, alternative dimensionality reduction methods, model optimization, and generalization across independently collected histopathology datasets. Further evaluation at the slide and patient levels would also be necessary before considering clinical applications.
 
 ## Testing and Reproducibility
 
@@ -1295,7 +1557,7 @@ The tests verify:
 To execute the SVD test suite, run the following command from the repository root:
 
 ```bash
-python -m pytest svd -v
+python -m pytest svd/tests -v
 ```
 
 All 20 tests passed in 2.14 seconds in the following local environment:
@@ -1309,13 +1571,11 @@ All 20 tests passed in 2.14 seconds in the following local environment:
 
 These tests verify the SVD pipeline independently of the full dataset, including the guarantee that no validation or test image influences the fitted transformation.
 
-<!-- Other members: Add additional automated tests as applicable. -->
-
-**Unsupervised Learning Tests**
+#### Unsupervised Clustering Tests
 
 The automated test suite can be found at ```unsupervised_clustering/tests/test_clustering.py``` 
 
-These tests use pytest, and use the committed results present in the repository. These do not need the full repo installed, and it is checking the accuraccy of the files, including the CSV's that were generated from the clustering. The tests ensure the following, for both `kmeans/` and `hierarchical/`:
+These tests use pytest to verify the consistency and validity of the committed clustering results, including the generated CSV files. They do not require downloading the full datasets or rerunning the clustering algorithms. The tests ensure the following for both `kmeans/` and `hierarchical/`:
 
 - All feature sets are present
 - Metrics are in valid ranges: ARI and silhouette are between -1 and 1, and NMI is between 0 and 1.
@@ -1327,7 +1587,7 @@ These tests use pytest, and use the committed results present in the repository.
 
  To execute the tests, from the repository root run the following command:
 
-    python unsupervised_clustering/run_tests.py
+    python -m pytest unsupervised_clustering/tests -v
 
 All tests passed in 9.64 seconds in the following environment
 
@@ -1338,9 +1598,55 @@ All tests passed in 9.64 seconds in the following environment
 | pytest | 9.2.0 |
 | Tests passed | 23/23 |
 
-### Dataset and Feature Validation
+#### Integrated Test Suite
 
-<!-- Person 1: Add dataset-level validation methodology and results. -->
+All four component test suites can be executed together from the repository root using:
+
+```bash
+make install
+make test
+```
+
+| Component | Number of Tests |
+|---|---:|
+| Image validation | 57 |
+| Handcrafted feature extraction | 25 |
+| SVD representation | 20 |
+| Unsupervised clustering | 23 |
+| **Total** | **125** |
+
+The integrated test suite does not require downloading the histopathology datasets. It uses synthetic inputs and committed result artifacts to verify the covered components.
+
+#### Integrated Test Results
+
+The integrated test suite was executed successfully on December 11, 2026, following a fresh environment installation using `make install`.
+
+**Test Environment:**
+
+| Component | Version |
+|---|---|
+| Operating system | Windows |
+| Python | 3.11.3 |
+| GNU Make | 4.4.1 |
+| pytest | 9.2.0 |
+
+**Test Execution:**
+
+```bash
+make test
+```
+
+**Test Results:**
+
+```text
+125 passed in 7.94s
+```
+
+All 125 automated tests passed, with no reported failures, errors, or warnings. The dependency installation was also verified using `pip check`, which reported no broken requirements.
+
+These results verify the functionality covered by the automated test suites without requiring the full datasets or regenerating the experimental results. They do not constitute an end-to-end execution of the complete experimental pipeline.
+
+### Feature Validation
 
 #### Handcrafted Feature Matrix Validation
 
@@ -1374,7 +1680,20 @@ Unlike the synthetic unit tests, these validation procedures verify the generate
 
 ### Continuous Integration
 
+The repository has a GitHub workflow. It runs `make install` and `make test`, and indicates whether it was successful or not. It can be checked to see if requirements were actually installed and if tests were actually run. The workflow is triggered after every push.
+
 ### Repository Organization
+
+The repository contains a directory for each step performed:
+- Data collection ([`data/`](data/README.md))
+- Image validation ([`image_validation/`](image_validation/README.md))
+- Preprocessing ([`preprocessing/`](preprocessing/README.md))
+- Exploratory data analysis ([`eda/`](eda/README.md))
+- Visual exploration ([`visual_exploration/`](visual_exploration/))
+- Handcrafted features ([`handcrafted_features/`](handcrafted_features/README.md))
+- SVD representation ([`svd/`](svd/README.md))
+- Supervised classification ([`supervised_classification/`](supervised_classification/))
+- Unsupervised clustering ([`unsupervised_clustering/`](unsupervised_clustering/))
 
 ### Reproducibility Considerations
 
@@ -1399,7 +1718,21 @@ All nine handcrafted feature visualizations and both analysis CSV files were suc
 
 Detailed reproduction instructions are available in the [Handcrafted Feature Extraction README](handcrafted_features/README.md).
 
-<!-- Other members: Add component-specific reproducibility considerations. -->
+#### Project-Wide Reproducibility
+
+The project supports reproducibility through:
+
+- A root-level Makefile for dependency installation, pipeline execution, and automated testing.
+- Documented Python dependencies in `requirements.txt`.
+- A shared stratified training and validation split with a fixed random seed.
+- Training-only fitting of supervised feature transformations.
+- Fixed random seeds for dimensionality reduction, classification, and clustering.
+- Script-based generation of experimental results and visualizations.
+- Automated testing through GitHub Actions.
+
+Metadata and generated feature matrices must be created locally because image paths depend on the installation environment.
+
+Python dependency versions are not strictly pinned, so execution times and numerical results may vary across software versions and hardware configurations.
 
 ## Component Documentation
 
@@ -1408,6 +1741,7 @@ Additional implementation details and reproduction instructions are available in
 - [Data Collection](data/README.md)
 - [Image Validation](image_validation/README.md)
 - [Image Preprocessing](preprocessing/README.md)
+- [Exploratory Data Analysis](eda/README.md)
 - [Handcrafted Feature Extraction](handcrafted_features/README.md)
 - [SVD-Based Feature Representation](svd/README.md)
 - [Supervised Classification Results](supervised_classification/RESULTS.md)
@@ -1416,7 +1750,21 @@ Additional implementation details and reproduction instructions are available in
 
 ## Team Contributions
 
-<!-- Document each team member's actual contributions. -->
+### Bill Vu - Data Collection
+
+**October check-in: data collection** ([`data/`](data/README.md))
+- Created data collection pipeline to collect the 1% sample and full dataset, count images, build metadata, and create a seeded, stratified train/validation split.
+- Documented data collection setup, programs, outputs, and citations.
+
+**Full project**
+- Updated all programs to use absolute paths instead of relative paths.
+- Created and tested a Makefile to simplify code execution.
+- Updated `eda/exploratory_data_analysis.py` to run on the full NCT-CRC-HE-100K.
+- Updated `visual_exploration/build_initial_figures.py` to exclude CRC-VAL-HE-7K.
+- Updated figures in `eda/figures/` and `visual_exploration/figures/`.
+- Created and tested GitHub workflow.
+- Documented EDA setup, program, and outputs.
+- Wrote "Build and Execution Instructions", "Data Collection", "Data Validation and Cleaning", "Exploratory Data Analysis", "Dataset and Evaluation Limitations", "Continuous Integration", and "Repository Organization" sections of root README.
 
 ### Isaias Bahena - Image Validation and Handcrafted Feature Extraction
 
@@ -1460,7 +1808,7 @@ Additional implementation details and reproduction instructions are available in
 - Saved per-image feature matrices keyed by `(dataset, id)`, the fitted model, and a parameter record with split sizes, timings, and software versions.
 - Analyzed explained variance, visualized the mean image and leading components, and reconstructed validation images from 8 to 256 components.
 - Benchmarked fit time and peak memory at 32x32 and 64x64 for 16 to 256 components.
-- Ran a preliminary comparison of SVD and handcrafted features and identified position dependence as the main reason pixel SVD underperforms.
+- Ran a preliminary comparison of SVD and handcrafted features and identified position dependence as a potential explanation for the weaker classification performance of pixel-based SVD.
 - Wrote the 20 automated unit tests for downsampling, split assignment, training-only fitting, and SVD correctness, and fixed a flaky batch transform test.
 - Wrote the SVD sections of this README, the SVD component README, and the preprocessing README.
 
@@ -1492,25 +1840,41 @@ Additional implementation details and reproduction instructions are available in
 
 **Full project: Unsupervised Clustering** ([`unsupervised_clustering/`](unsupervised_clustering/))
 
-- Compared K-Means++ and agglomerative (hierarchical) clustering with Ward's distance on seven feature subsets.
+- Compared K-Means with K-Means++ initialization and agglomerative (hierarchical) clustering with Ward linkage on seven feature subsets.
 - Tested feature configurations: RGB, GLCM, LBP, Gabor, RGB+GLCM, Texture, and All Features.
 - Evaluated clustering quality using ARI, NMI, and Silhouette scores on 9 clusters matching tissue classes.
 - Created cluster composition tables (counts and percentages) for each method and feature set.
 - Produced PCA visualizations comparing known tissue labels against cluster assignments.
 - Generated line graphs showing ARI, NMI, and Silhouette scores across all feature sets for both methods.
-- Discovered that All Features achieved best alignment with tissue labels.
+- Identified that All Features achieved the highest ARI under both clustering methods.
 - Wrote tests to validate generated clustering results and CSVs.
 - Documented clustering results, limitations, and alignment with supervised learning findings.
 
 ## References
 
-<!-- Include dataset citations and relevant methodological references. -->
+### Data Collection
+
+1. David Völgyes. (2020, February 20). *Zenodo_get: a downloader for Zenodo records* (Version 3.1.0). Zenodo. https://doi.org/10.5281/zenodo.1261812
+2. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.1214456
+3. remotezip. *remotezip documentation*. https://pypi.org/project/remotezip/
 
 ### Image Validation
 
-1. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
-2. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
-3. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+1. Casper da Costa-Luis, Stephen Karl Larroque, Kyle Altendorf, Hadrien Mary, richardsheridan, Mikhail Korobov, Noam Raphael, Ivan Ivanov, Sherman Siu, Marcel Bargull, Nishant Rodrigues, Shawn, Mikhail Dektiarev, Michał Górny, mjstevens777, Matthew D. Pagel, Martin Zugnoni, CrazyPython, Charles Newey, … Max Nordlund. (2026). *tqdm: A fast, Extensible Progress Bar for Python and CLI* (Version v4.70.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22705034
+2. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
+3. National Institute of Standards and Technology. (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4. https://doi.org/10.6028/NIST.FIPS.180-4
+4. Python Software Foundation. *hashlib — Secure hashes and message digests*. https://docs.python.org/3/library/hashlib.html
+5. pytest. *pytest documentation*. https://docs.pytest.org/en/stable/
+6. The pandas development team. (2026). *pandas-dev/pandas: Pandas* (Version v3.1.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24692789
+
+### Preprocessing
+
+1. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
+2. The Matplotlib Development Team. (2026). *Matplotlib: Visualization with Python* (Version v3.11.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22700776
+
+### Exploratory Data Analysis
+
+1. Gohlke, Christoph. *tifffile documentation*. https://www.cgohlke.com/docs/tifffile/
 
 ### Handcrafted Feature Extraction
 
@@ -1526,16 +1890,12 @@ Additional implementation details and reproduction instructions are available in
 
 ### SVD Representation
 
-1. Kather, J. N., Halama, N., & Marx, A. (2018). *100,000 histological images of human colorectal cancer and healthy tissue* (Version v0.1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.1214456
-2. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
-3. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
-4. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
-5. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
-6. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
-7. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
-8. Harris, C. R., Millman, K. J., van der Walt, S. J., et al. (2020). Array programming with NumPy. *Nature, 585*, 357-362. https://doi.org/10.1038/s41586-020-2649-2
-9. Clark, A., et al. *Pillow (PIL Fork)* [Computer software]. https://python-pillow.org
-
+1. Kather, J. N., Krisam, J., Charoentong, P., Luedde, T., Herpel, E., Weis, C.-A., Gaiser, T., Marx, A., Valous, N. A., Ferber, D., Jansen, L., Reyes-Aldasoro, C. C., Zörnig, I., Jäger, D., Brenner, H., Chang-Claude, J., Hoffmeister, M., Trautwein, C., & Halama, N. (2019). Predicting survival from colorectal cancer histology slides using deep learning: A retrospective multicenter study. *PLOS Medicine, 16*(1), e1002730. https://doi.org/10.1371/journal.pmed.1002730
+2. Halko, N., Martinsson, P.-G., & Tropp, J. A. (2011). Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review, 53*(2), 217-288. https://doi.org/10.1137/090771806
+3. Martinsson, P.-G., Rokhlin, V., & Tygert, M. (2011). A randomized algorithm for the decomposition of matrices. *Applied and Computational Harmonic Analysis, 30*(1), 47-68. https://doi.org/10.1016/j.acha.2010.02.003
+4. Eckart, C., & Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika, 1*(3), 211-218. https://doi.org/10.1007/BF02288367
+5. Hancock, P. J. B., Baddeley, R. J., & Smith, L. S. (1992). The principal components of natural images. *Network: Computation in Neural Systems, 3*(1), 61-70. https://doi.org/10.1088/0954-898X_3_1_008
+6. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830.
 
 ### Supervised Classification
 
