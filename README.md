@@ -5,6 +5,7 @@ Boston University — CS 506: Data Science Tools and Applications Fall 2026
 ## Presentation Video
 
 <!-- TODO: Insert the final YouTube presentation link. -->
+[![Video Title](https://img.youtube.com/vi/lzSi4AGuNKk/0.jpg)](https://youtu.be/lzSi4AGuNKk)
 
 ## Build and Execution Instructions
 
